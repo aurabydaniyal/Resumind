@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { downloadResumePdf } from '../components/pdf/ResumePdfDocument';
+import WeeklyLimitModal from '../components/WeeklyLimitModal';
 import {
   FileText,
   Plus,
@@ -10,19 +12,27 @@ import {
   Edit3,
   Loader2,
   AlertCircle,
-  Calendar,
-  Layers
+  Calendar
 } from 'lucide-react';
 
 export default function SavedResumesPage() {
+  const { user, refreshUser } = useAuth();
+  const navigate = useNavigate();
   const [resumes, setResumes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState(null);
   const [error, setError] = useState('');
+  const [limitModalOpen, setLimitModalOpen] = useState(false);
+
+  const quota = user?.weeklyQuota || {
+    resumesLimit: 10,
+    resumesRemaining: 10
+  };
 
   useEffect(() => {
+    refreshUser();
     fetchResumes();
-  }, []);
+  }, [refreshUser]);
 
   const fetchResumes = async () => {
     setLoading(true);
@@ -35,6 +45,14 @@ export default function SavedResumesPage() {
       setError(err.message || 'Could not fetch your saved resumes.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCreateNew = () => {
+    if (quota.resumesRemaining <= 0) {
+      setLimitModalOpen(true);
+    } else {
+      navigate('/builder');
     }
   };
 
@@ -66,6 +84,13 @@ export default function SavedResumesPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <WeeklyLimitModal
+        open={limitModalOpen}
+        onClose={() => setLimitModalOpen(false)}
+        limitType="resume"
+        quota={user?.weeklyQuota}
+      />
+
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 pb-6 border-b border-blue-500/15">
         <div>
@@ -76,13 +101,14 @@ export default function SavedResumesPage() {
             Manage your tailored resumes, switch templates, and export selectable-text PDFs.
           </p>
         </div>
-        <Link
-          to="/builder"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-electric-600 hover:bg-electric-500 shadow-glass-glow transition-all"
+        <button
+          type="button"
+          onClick={handleCreateNew}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-electric-600 hover:bg-electric-500 shadow-glass-glow transition-all"
         >
           <Plus className="w-4 h-4" />
-          <span>Create New Resume</span>
-        </Link>
+          <span>Create New Resume ({quota.resumesRemaining}/{quota.resumesLimit} left)</span>
+        </button>
       </div>
 
       {error && (
@@ -106,13 +132,14 @@ export default function SavedResumesPage() {
           <p className="text-xs text-slate-400 mt-1 mb-6">
             Build your first professional resume with ATS-ready templates and verified PDF export.
           </p>
-          <Link
-            to="/builder"
+          <button
+            type="button"
+            onClick={handleCreateNew}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-electric-600 hover:bg-electric-500 shadow-glass-glow"
           >
             <Plus className="w-4 h-4" />
             <span>Launch Resume Builder</span>
-          </Link>
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

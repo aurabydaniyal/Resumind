@@ -984,6 +984,28 @@ export default function BuilderPage() {
                     </div>
 
                     <div>
+                      <label className="block text-slate-400 mb-1 text-xs">
+                        Technologies Used (comma separated)
+                      </label>
+                      <input
+                        type="text"
+                        value={Array.isArray(proj.technologies) ? proj.technologies.join(', ') : proj.technologies || ''}
+                        onChange={(e) =>
+                          updateProject(
+                            projIdx,
+                            'technologies',
+                            e.target.value
+                              .split(',')
+                              .map((t) => t.trim())
+                              .filter(Boolean)
+                          )
+                        }
+                        placeholder="React, Node.js, MongoDB, Tailwind CSS"
+                        className="w-full px-3 py-2 rounded-lg glass-input text-xs"
+                      />
+                    </div>
+
+                    <div>
                       <label className="block text-slate-400 mb-1 text-xs">Brief Description</label>
                       <textarea
                         rows={2}

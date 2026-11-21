@@ -8,22 +8,31 @@ async function analyzeResume(req, res, next) {
   try {
     const validated = analyzeResumeSchema.parse(req.body);
 
-    let user = null;
-    if (req.user && req.user.id) {
-      await connectDB();
-      user = await User.findById(req.user.id);
-      if (user) {
-        const quota = await user.syncWeeklyQuota();
-        if (quota.analysesRemaining <= 0) {
-          return res.status(429).json({
-            success: false,
-            code: 'WEEKLY_LIMIT_REACHED',
-            limitType: 'analysis',
-            error: 'You have reached your weekly limit of 10 ATS resume analyses. Your quota will automatically reset when the timer completes.',
-            quota
-          });
-        }
-      }
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({
+        success: false,
+        error: 'Authentication required to run AI resume analysis.'
+      });
+    }
+
+    await connectDB();
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: 'User account not found.'
+      });
+    }
+
+    const quota = await user.syncWeeklyQuota();
+    if (quota.analysesRemaining <= 0) {
+      return res.status(429).json({
+        success: false,
+        code: 'WEEKLY_LIMIT_REACHED',
+        limitType: 'analysis',
+        error: 'You have reached your weekly limit of 10 ATS resume analyses. Your quota will automatically reset when the timer completes.',
+        quota
+      });
     }
 
     const result = await aiProvider.analyzeResume({

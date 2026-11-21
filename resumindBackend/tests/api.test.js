@@ -122,12 +122,16 @@ test('User weeklyQuota enforces 10 resumes and 10 analyses per week and computes
   assert.equal(updatedQuota.resumesRemaining, 0);
   assert.equal(updatedQuota.analysesRemaining, 6);
 
+  // Simulate expired 7-day window auto-resetting in getQuotaSummary
+  user.weeklyUsage.windowStart = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+  const resetQuota = user.getQuotaSummary();
+  assert.equal(resetQuota.resumesRemaining, 10);
+  assert.equal(resetQuota.analysesRemaining, 10);
+
   // Verify toJSON includes weeklyQuota and hides password
   const json = user.toJSON();
   assert.equal(json.password, undefined);
   assert.ok(json.weeklyQuota);
-  assert.equal(json.weeklyQuota.resumesRemaining, 0);
-  assert.equal(json.weeklyQuota.analysesRemaining, 6);
 });
 
 test('POST /api/v1/auth/register fails with 400 on invalid email or short password', async () => {
@@ -152,5 +156,13 @@ test('POST /api/v1/ai/analyze-resume fails with 400 when resumeText is too short
     resumeText: 'Too short'
   });
   assert.equal(res.status, 400);
+  assert.equal(res.body.success, false);
+});
+
+test('POST /api/v1/ai/analyze-resume requires authentication for valid payload so weekly quota cannot be bypassed', async () => {
+  const res = await makeRequest(app, 'POST', '/api/v1/ai/analyze-resume', {
+    resumeText: 'Experienced Senior Full Stack Software Engineer with 6+ years building Node.js, React, and MongoDB cloud applications.'
+  });
+  assert.equal(res.status, 401);
   assert.equal(res.body.success, false);
 });

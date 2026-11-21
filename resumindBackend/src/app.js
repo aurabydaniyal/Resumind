@@ -15,6 +15,9 @@ const analysisRoutes = require('./routes/analysisRoutes');
 
 const app = express();
 
+// Trust first proxy (Vercel / cloud load balancers) for accurate IP rate limiting
+app.set('trust proxy', 1);
+
 // Security HTTP headers
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }

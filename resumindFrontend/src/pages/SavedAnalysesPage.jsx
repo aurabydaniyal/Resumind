@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import WeeklyLimitModal from '../components/WeeklyLimitModal';
 import {
   Clock,
   FileSearch,
@@ -8,18 +10,26 @@ import {
   ArrowRight,
   Loader2,
   AlertCircle,
-  Calendar,
-  Sparkles
+  Calendar
 } from 'lucide-react';
 
 export default function SavedAnalysesPage() {
+  const { user, refreshUser } = useAuth();
+  const navigate = useNavigate();
   const [analyses, setAnalyses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [limitModalOpen, setLimitModalOpen] = useState(false);
+
+  const quota = user?.weeklyQuota || {
+    analysesLimit: 10,
+    analysesRemaining: 10
+  };
 
   useEffect(() => {
+    refreshUser();
     fetchAnalyses();
-  }, []);
+  }, [refreshUser]);
 
   const fetchAnalyses = async () => {
     setLoading(true);
@@ -32,6 +42,14 @@ export default function SavedAnalysesPage() {
       setError(err.message || 'Could not load your analysis history.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRunNewAnalysis = () => {
+    if (quota.analysesRemaining <= 0) {
+      setLimitModalOpen(true);
+    } else {
+      navigate('/analyzer');
     }
   };
 
@@ -55,6 +73,13 @@ export default function SavedAnalysesPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <WeeklyLimitModal
+        open={limitModalOpen}
+        onClose={() => setLimitModalOpen(false)}
+        limitType="analysis"
+        quota={user?.weeklyQuota}
+      />
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 pb-6 border-b border-blue-500/15">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -64,13 +89,14 @@ export default function SavedAnalysesPage() {
             Review past ATS evaluation reports, rubric scores, and before/after recommendations.
           </p>
         </div>
-        <Link
-          to="/analyzer"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-electric-600 hover:bg-electric-500 shadow-glass-glow transition-all"
+        <button
+          type="button"
+          onClick={handleRunNewAnalysis}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-electric-600 hover:bg-electric-500 shadow-glass-glow transition-all"
         >
           <FileSearch className="w-4 h-4" />
-          <span>Run New Analysis</span>
-        </Link>
+          <span>Run New Analysis ({quota.analysesRemaining}/{quota.analysesLimit} left)</span>
+        </button>
       </div>
 
       {error && (
@@ -94,13 +120,14 @@ export default function SavedAnalysesPage() {
           <p className="text-xs text-slate-400 mt-1 mb-6">
             Upload your resume to test it against our 100-point rubric and get keyword gap analysis.
           </p>
-          <Link
-            to="/analyzer"
+          <button
+            type="button"
+            onClick={handleRunNewAnalysis}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-electric-600 hover:bg-electric-500 shadow-glass-glow"
           >
             <FileSearch className="w-4 h-4" />
             <span>Analyze Resume Now</span>
-          </Link>
+          </button>
         </div>
       ) : (
         <div className="glass-panel rounded-2xl overflow-hidden divide-y divide-space-800 shadow-glass">
