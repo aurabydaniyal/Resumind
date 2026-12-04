@@ -98,7 +98,7 @@ export const api = {
   verifyEmail: (payload) =>
     request('/auth/verify-email', { method: 'POST', body: JSON.stringify(payload) }),
 
-  // Resumes CRUD (preserved)
+  // Resumes CRUD
   listResumes: () => request('/resumes'),
   getResume: (id) => request(`/resumes/${id}`),
   createResume: (payload) =>
@@ -108,7 +108,7 @@ export const api = {
   deleteResume: (id) =>
     request(`/resumes/${id}`, { method: 'DELETE' }),
 
-  // Resume Tailored Versions
+  // Tailored Resume Versions
   listResumeVersions: () => request('/resume-versions'),
   getResumeVersion: (id) => request(`/resume-versions/${id}`),
   updateResumeVersion: (id, payload) =>
@@ -129,10 +129,8 @@ export const api = {
     request('/ai/match-job', { method: 'POST', body: JSON.stringify(payload) }),
   tailorResume: (payload) =>
     request('/ai/tailor-resume', { method: 'POST', body: JSON.stringify(payload) }),
-  generateEmail: (payload) =>
-    request('/ai/generate-email', { method: 'POST', body: JSON.stringify(payload) }),
 
-  // Analyses History (preserved)
+  // Analyses History
   listAnalyses: () => request('/analyses'),
   getAnalysis: (id) => request(`/analyses/${id}`),
   deleteAnalysis: (id) =>
@@ -164,40 +162,6 @@ export const api = {
   listCompanyBoards: () => request('/jobs/boards'),
   addCompanyBoard: (payload) =>
     request('/jobs/boards', { method: 'POST', body: JSON.stringify(payload) }),
-
-  // Recruiters CRM
-  listRecruiters: (company = '') =>
-    request(`/recruiters${company ? `?company=${encodeURIComponent(company)}` : ''}`),
-  createRecruiter: (payload) =>
-    request('/recruiters', { method: 'POST', body: JSON.stringify(payload) }),
-  updateRecruiter: (id, payload) =>
-    request(`/recruiters/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
-  deleteRecruiter: (id) =>
-    request(`/recruiters/${id}`, { method: 'DELETE' }),
-
-  // Application Tracker
-  listApplications: () => request('/applications'),
-  createApplication: (payload) =>
-    request('/applications', { method: 'POST', body: JSON.stringify(payload) }),
-  updateApplication: (id, payload) =>
-    request(`/applications/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
-  addApplicationTimeline: (id, payload) =>
-    request(`/applications/${id}/timeline`, { method: 'POST', body: JSON.stringify(payload) }),
-  deleteApplication: (id) =>
-    request(`/applications/${id}`, { method: 'DELETE' }),
-
-  // Email Assistant
-  getEmailStatus: () => request('/email/status'),
-  listEmailDrafts: () => request('/email/drafts'),
-  createEmailDraft: (payload) =>
-    request('/email/drafts', { method: 'POST', body: JSON.stringify(payload) }),
-  updateEmailDraft: (id, payload) =>
-    request(`/email/drafts/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
-  deleteEmailDraft: (id) =>
-    request(`/email/drafts/${id}`, { method: 'DELETE' }),
-  sendEmailDraft: (id) =>
-    request(`/email/drafts/${id}/send`, { method: 'POST' }),
-  listEmailLogs: () => request('/email/logs'),
 
   // Profile, Preferences & SaaS
   getProfile: () => request('/profile'),

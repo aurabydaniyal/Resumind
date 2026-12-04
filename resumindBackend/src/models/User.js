@@ -5,7 +5,6 @@ const WEEKLY_RESUME_LIMIT = 10;
 const WEEKLY_ANALYSIS_LIMIT = 10;
 const WEEKLY_COVER_LETTER_LIMIT = 10;
 const WEEKLY_JOB_SEARCH_LIMIT = 50;
-const WEEKLY_EMAIL_DRAFT_LIMIT = 25;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const weeklyUsageSchema = new mongoose.Schema(
@@ -30,11 +29,6 @@ const weeklyUsageSchema = new mongoose.Schema(
       min: 0
     },
     jobSearchesRun: {
-      type: Number,
-      default: 0,
-      min: 0
-    },
-    emailDraftsGenerated: {
       type: Number,
       default: 0,
       min: 0
@@ -147,7 +141,6 @@ const userSchema = new mongoose.Schema(
         analysesRun: 0,
         coverLettersGenerated: 0,
         jobSearchesRun: 0,
-        emailDraftsGenerated: 0,
         tailoredVersionsCreated: 0
       })
     }
@@ -184,7 +177,6 @@ userSchema.methods.syncWeeklyQuota = async function () {
       analysesRun: 0,
       coverLettersGenerated: 0,
       jobSearchesRun: 0,
-      emailDraftsGenerated: 0,
       tailoredVersionsCreated: 0
     };
     await this.save();
@@ -198,7 +190,6 @@ userSchema.methods.syncWeeklyQuota = async function () {
     this.weeklyUsage.analysesRun = 0;
     this.weeklyUsage.coverLettersGenerated = 0;
     this.weeklyUsage.jobSearchesRun = 0;
-    this.weeklyUsage.emailDraftsGenerated = 0;
     this.weeklyUsage.tailoredVersionsCreated = 0;
     await this.save();
   }
@@ -219,7 +210,6 @@ userSchema.methods.getQuotaSummary = function () {
   let analysesUsed = (this.weeklyUsage && this.weeklyUsage.analysesRun) || 0;
   let coverLettersUsed = (this.weeklyUsage && this.weeklyUsage.coverLettersGenerated) || 0;
   let jobSearchesUsed = (this.weeklyUsage && this.weeklyUsage.jobSearchesRun) || 0;
-  let emailDraftsUsed = (this.weeklyUsage && this.weeklyUsage.emailDraftsGenerated) || 0;
 
   if (now - startMs >= SEVEN_DAYS_MS) {
     startMs = now;
@@ -227,7 +217,6 @@ userSchema.methods.getQuotaSummary = function () {
     analysesUsed = 0;
     coverLettersUsed = 0;
     jobSearchesUsed = 0;
-    emailDraftsUsed = 0;
   }
 
   const multiplier = this.planSlug === 'premium' ? 5 : this.planSlug === 'pro' ? 3 : 1;
@@ -235,7 +224,6 @@ userSchema.methods.getQuotaSummary = function () {
   const analysesLimit = WEEKLY_ANALYSIS_LIMIT * multiplier;
   const coverLettersLimit = WEEKLY_COVER_LETTER_LIMIT * multiplier;
   const jobSearchesLimit = WEEKLY_JOB_SEARCH_LIMIT * multiplier;
-  const emailDraftsLimit = WEEKLY_EMAIL_DRAFT_LIMIT * multiplier;
 
   const resetAt = new Date(startMs + SEVEN_DAYS_MS).toISOString();
 
@@ -252,9 +240,6 @@ userSchema.methods.getQuotaSummary = function () {
     jobSearchesLimit,
     jobSearchesUsed,
     jobSearchesRemaining: Math.max(0, jobSearchesLimit - jobSearchesUsed),
-    emailDraftsLimit,
-    emailDraftsUsed,
-    emailDraftsRemaining: Math.max(0, emailDraftsLimit - emailDraftsUsed),
     windowStart: new Date(startMs).toISOString(),
     resetAt
   };

@@ -12,9 +12,7 @@ import {
   LayoutDashboard,
   UserPlus,
   Briefcase,
-  FileSignature,
-  ClipboardList,
-  Mail
+  FileSignature
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import HeroVisual from '../components/HeroVisual';
@@ -69,18 +67,18 @@ export default function LandingPage() {
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20 pb-20 sm:pb-24 text-center">
         <div className="hero-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-space-850/90 border border-electric-500/30 text-electric-400 text-xs font-medium shadow-glass-glow mb-6">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>AI Job Assistant & Resume Studio — Zero Fabricated Credentials</span>
+          <span>AI Career & Resume Intelligence — Zero Fabricated Credentials</span>
         </div>
 
         <h1 className="hero-title text-4xl sm:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.15]">
-          Analyze, Tailor, Apply, and Land Offers with{' '}
+          Analyze, Build, Tailor & Find Jobs with{' '}
           <span className="bg-gradient-to-r from-electric-400 via-electric-500 to-blue-300 bg-clip-text text-transparent">
             Resumind AI
           </span>
         </h1>
 
         <p className="hero-subtitle mt-6 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-          Discover real jobs from global providers, match against job descriptions, generate tailored resumes and A4 cover letters by uploading your resume, and manage your entire job pipeline.
+          Evaluate your resume against 100-point ATS rubrics, build with 5 customizable templates, generate AI cover letters directly from your uploaded resume, and match with real live job listings.
         </p>
 
         <div className="hero-cta mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -125,15 +123,15 @@ export default function LandingPage() {
         <div className="mt-12 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-400">
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-electric-400" />
-            <span>5 Resume + 3 Cover Letter A4 Templates</span>
+            <span>5 Resume + 3 Cover Letter Templates</span>
           </div>
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-electric-400" />
-            <span>Real Multi-Provider Job Search</span>
+            <span>Live Multi-Provider Job Search</span>
           </div>
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-electric-400" />
-            <span>PDF & Word (DOCX) Export</span>
+            <span>Vector PDF & Word DOCX Export</span>
           </div>
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-electric-400" />
@@ -142,66 +140,55 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Core Modules Grid */}
+      {/* Core 4 Modules */}
       <section id="features" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-blue-500/10">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <h2 className="text-xs font-bold text-electric-400 tracking-wider uppercase mb-2">Complete Career Suite</h2>
+          <h2 className="text-xs font-bold text-electric-400 tracking-wider uppercase mb-2">Four Focused Modules</h2>
           <p className="text-2xl sm:text-3xl font-bold text-white">Engineered for Honest Career Acceleration</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
           {[
             {
               icon: FileSearch,
-              title: 'ATS Resume Analyzer',
-              desc: '100-point rubric evaluation, client-side PDF/DOCX parsing, keyword gaps, and before/after bullet rewrites.',
+              title: 'Module 1 — ATS Resume Analyzer',
+              desc: '100-point rubric evaluation across 6 categories, client-side PDF/DOCX parsing, keyword gaps, and before/after bullet rewrites.',
               to: '/analyzer',
-              cta: 'Test Resume'
+              cta: 'Test Your Resume'
             },
             {
               icon: PenTool,
-              title: '5-Template Resume Builder',
-              desc: 'Build from scratch or AI-import your PDF/DOCX. Customize accent colors and export genuine PDF or DOCX files.',
+              title: 'Module 2 — 5-Template Resume Builder',
+              desc: 'Build from scratch or AI-import your existing PDF/DOCX. Customize accent colors and export genuine vector PDF or Word DOCX files.',
               to: '/builder',
               cta: 'Launch Builder'
             },
             {
               icon: FileSignature,
-              title: 'AI Cover Letter Studio',
-              desc: 'Upload any resume and generate a faithful tailored cover letter in 3 stunning A4 templates with custom colors.',
+              title: 'Module 3 — AI Cover Letter Studio',
+              desc: 'Upload any resume and generate a faithful tailored cover letter in 3 stunning A4 templates with custom color themes & PDF/DOCX export.',
               to: '/cover-letter',
               cta: 'Create Cover Letter'
             },
             {
               icon: Briefcase,
-              title: 'Multi-Provider Job Discovery',
-              desc: 'Search live postings from Himalayas, RemoteOK, Jobicy, Arbeitnow, Greenhouse, Lever & Ashby with weighted match scores.',
+              title: 'Module 4 — Live Job Discovery & Match',
+              desc: 'Search live openings from Himalayas, RemoteOK, Jobicy, Arbeitnow, Greenhouse, Lever & Ashby with weighted match scores and tailored resumes.',
               to: '/jobs',
-              cta: 'Explore Jobs'
-            },
-            {
-              icon: ClipboardList,
-              title: 'Application Pipeline Tracker',
-              desc: 'Organize saved, preparing, applied, interview, and offer stages with full timeline history and follow-ups.',
-              to: '/applications',
-              cta: 'Track Pipeline'
-            },
-            {
-              icon: Mail,
-              title: 'Recruiter CRM & Email AI',
-              desc: 'Store verified recruiter contacts and generate outreach, application, follow-up, and thank-you drafts.',
-              to: '/emails',
-              cta: 'Open Assistant'
+              cta: 'Find Live Jobs'
             }
           ].map((mod) => {
             const Icon = mod.icon;
             return (
-              <div key={mod.title} className="glass-panel rounded-2xl p-6 sm:p-7 hover:border-blue-500/35 transition-all flex flex-col justify-between">
+              <div
+                key={mod.title}
+                className="glass-panel bg-space-850/95 rounded-2xl p-6 sm:p-8 border border-blue-500/25 hover:border-blue-500/40 transition-all flex flex-col justify-between"
+              >
                 <div>
-                  <div className="w-11 h-11 rounded-xl bg-electric-600/20 border border-electric-500/30 flex items-center justify-center mb-5">
-                    <Icon className="w-5 h-5 text-electric-400" />
+                  <div className="w-12 h-12 rounded-xl bg-electric-600/20 border border-electric-500/35 flex items-center justify-center mb-5">
+                    <Icon className="w-6 h-6 text-electric-400" />
                   </div>
-                  <h3 className="text-lg font-bold text-white mb-2">{mod.title}</h3>
+                  <h3 className="text-lg sm:text-xl font-bold text-white mb-2.5">{mod.title}</h3>
                   <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mb-6">{mod.desc}</p>
                 </div>
                 <Link

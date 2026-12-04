@@ -16,9 +16,6 @@ import {
   ChevronRight,
   Briefcase,
   FileSignature,
-  ClipboardList,
-  Users,
-  Mail,
   ShieldCheck
 } from 'lucide-react';
 
@@ -53,7 +50,7 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 w-full border-b border-blue-500/15 bg-space-950/85 backdrop-blur-xl transition-all duration-300">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Brand Logo & Developer Attribution */}
             <div className="flex items-center gap-3">
@@ -87,20 +84,19 @@ export default function Navbar() {
                 <>
                   {[
                     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-                    { to: '/jobs', label: 'Jobs', icon: Briefcase },
+                    { to: '/jobs', label: 'Find Jobs', icon: Briefcase },
                     { to: '/builder', label: 'Builder', icon: PenTool },
                     { to: '/cover-letter', label: 'Cover Letter', icon: FileSignature },
                     { to: '/analyzer', label: 'Analyzer', icon: FileSearch },
-                    { to: '/applications', label: 'Tracker', icon: ClipboardList },
-                    { to: '/recruiters', label: 'Recruiters', icon: Users },
-                    { to: '/emails', label: 'Emails', icon: Mail }
+                    { to: '/resumes', label: 'My Resumes', icon: FolderOpen },
+                    { to: '/analyses', label: 'History', icon: History }
                   ].map((item) => {
                     const Icon = item.icon;
                     return (
                       <Link
                         key={item.to}
                         to={item.to}
-                        className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                           isActive(item.to)
                             ? 'text-white bg-electric-600/25 border border-electric-500/40 shadow-sm'
                             : 'text-slate-300 hover:text-white hover:bg-space-850'
@@ -160,7 +156,7 @@ export default function Navbar() {
                     <div className="w-5 h-5 rounded-full bg-electric-600/30 text-electric-400 flex items-center justify-center font-bold text-[10px]">
                       {user?.name?.[0]?.toUpperCase() || 'U'}
                     </div>
-                    <span className="max-w-[90px] truncate">{user?.name || 'Account'}</span>
+                    <span className="max-w-[100px] truncate">{user?.name || 'Account'}</span>
                   </Link>
                   <button
                     onClick={handleLogout}
@@ -248,13 +244,10 @@ export default function Navbar() {
                   <>
                     {[
                       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-                      { to: '/jobs', label: 'Job Discovery & Match', icon: Briefcase },
+                      { to: '/jobs', label: 'Find Live Jobs', icon: Briefcase },
                       { to: '/builder', label: 'Resume Builder', icon: PenTool },
                       { to: '/cover-letter', label: 'Cover Letter Studio', icon: FileSignature },
                       { to: '/analyzer', label: 'ATS Analyzer', icon: FileSearch },
-                      { to: '/applications', label: 'Application Tracker', icon: ClipboardList },
-                      { to: '/recruiters', label: 'Recruiters CRM', icon: Users },
-                      { to: '/emails', label: 'Email Assistant', icon: Mail },
                       { to: '/resumes', label: 'My Resumes', icon: FolderOpen },
                       { to: '/analyses', label: 'Analysis History', icon: History },
                       { to: '/pricing', label: 'Plans & Pricing', icon: Sparkles },
@@ -265,7 +258,7 @@ export default function Navbar() {
                         <Link
                           key={item.to}
                           to={item.to}
-                          className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold transition-all ${
+                          className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                             isActive(item.to)
                               ? 'bg-electric-600 text-white'
                               : 'text-slate-300 hover:bg-space-800 hover:text-white'
@@ -279,7 +272,7 @@ export default function Navbar() {
                     {user?.role === 'admin' && (
                       <Link
                         to="/admin"
-                        className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-amber-300 hover:bg-space-800"
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-amber-300 hover:bg-space-800"
                       >
                         <ShieldCheck className="w-4 h-4" />
                         <span>Admin Console</span>

@@ -1,6 +1,6 @@
 # Resumind AI — Complete AI Job Assistant & Resume Studio
 
-Resumind AI is a full-stack multi-user MERN + Groq AI SaaS platform engineered to help job seekers analyze resumes, build ATS-ready documents, generate tailored cover letters, discover live job openings across multiple job providers, measure explainable job compatibility, manage recruiter contacts, craft outreach emails, and track their application pipeline—without fabricating credentials or vacancies.
+Resumind AI is a full-stack multi-user MERN + Groq AI SaaS platform engineered to help job seekers analyze resumes, build ATS-ready documents, generate tailored cover letters, discover live job openings across multiple job providers, and measure explainable job compatibility—without fabricating credentials or vacancies.
 
 ---
 
@@ -26,11 +26,9 @@ Resumind AI is a full-stack multi-user MERN + Groq AI SaaS platform engineered t
 - **Deterministic Weighted Match Engine (0–100%)**: Evaluates Required Skills (`35%`), Experience & Responsibilities (`25%`), Job Title Alignment (`15%`), Education & Certifications (`10%`), Preferred Skills (`10%`), and Location/Work Mode (`5%`), labeling each criterion (`Supported`, `Partially Supported`, `Not Evidenced`, `Not Applicable`).
 - **Job-Tailored Resume Versions**: Generates separate tailored resume snapshots for specific job descriptions while keeping original resumes untouched and running factual validation warnings.
 
-### 5. Complete Job-Search Workspace & Multi-Tenant SaaS Controls
-- **Application Pipeline Tracker**: Explicit user-confirmed status progression (`saved`, `preparing`, `applied`, `assessment`, `interview`, `offer`, `rejected`, `withdrawn`, `archived`) with timeline logs and follow-up dates.
-- **Recruiter CRM**: Organize contacts with `verified`/`unverified` labels and 1-click email drafting.
-- **AI Email Assistant**: Draft application, outreach, follow-up, interview thank-you, networking, and status inquiry emails with copy, `mailto:`, and optional SMTP delivery.
-- **Weekly Usage Quotas & Live Timer**: Tracks weekly limits (10 resume builds, 10 ATS analyses, 10 cover letters, 50 job searches, 25 email drafts on Free tier) with automatic 7-day reset and a live countdown modal when a limit reaches `0`.
+### 5. Multi-Tenant SaaS Controls & Workspace Safety
+- **Saved Jobs & Tailored Versions**: Bookmark live vacancies, inspect clean readable job descriptions, and save tailored resume snapshots separately from master resumes.
+- **Weekly Usage Quotas & Live Timer**: Tracks weekly limits (10 resume builds, 10 ATS analyses, 10 cover letters, 50 job searches on Free tier) with automatic 7-day reset and a live countdown modal when a limit reaches `0`.
 - **Account Data Export & Deletion + Admin Console**: Full JSON workspace export, password-confirmed account deletion, configurable plans (`/pricing`), Legal pages (`/privacy`, `/terms`), and a role-gated `/admin` console.
 
 ---

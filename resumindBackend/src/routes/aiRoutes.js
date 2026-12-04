@@ -5,23 +5,21 @@ const {
   parseResume,
   generateCoverLetter,
   matchJob,
-  tailorResume,
-  generateEmail
+  tailorResume
 } = require('../controllers/aiController');
 const { requireAuth } = require('../middleware/auth');
 const { aiLimiter } = require('../middleware/rateLimiters');
 
 const router = express.Router();
 
-// Existing endpoints (preserved)
+// Core ATS Resume & Builder Coach
 router.post('/analyze-resume', aiLimiter, requireAuth, analyzeResume);
 router.post('/improve-resume', aiLimiter, requireAuth, improveResume);
 
-// New v2.0 AI Suite endpoints
+// Structured Resume Import, Cover Letter Generation, Job Match & Tailoring
 router.post('/parse-resume', aiLimiter, requireAuth, parseResume);
 router.post('/generate-cover-letter', aiLimiter, requireAuth, generateCoverLetter);
 router.post('/match-job', aiLimiter, requireAuth, matchJob);
 router.post('/tailor-resume', aiLimiter, requireAuth, tailorResume);
-router.post('/generate-email', aiLimiter, requireAuth, generateEmail);
 
 module.exports = router;

@@ -3,7 +3,6 @@ const Resume = require('../models/Resume');
 const CoverLetter = require('../models/CoverLetter');
 const Analysis = require('../models/Analysis');
 const Job = require('../models/Job');
-const Application = require('../models/Application');
 const ProviderConfig = require('../models/ProviderConfig');
 const CompanyJobBoard = require('../models/CompanyJobBoard');
 const Plan = require('../models/Plan');
@@ -17,20 +16,19 @@ async function getOverview(req, res, next) {
   try {
     await connectDB();
     await ensureDefaultsSeeded();
-    const [users, resumes, coverLetters, analyses, jobs, applications, providers] = await Promise.all([
+    const [users, resumes, coverLetters, analyses, jobs, providers] = await Promise.all([
       User.countDocuments(),
       Resume.countDocuments(),
       CoverLetter.countDocuments(),
       Analysis.countDocuments(),
       Job.countDocuments(),
-      Application.countDocuments(),
       ProviderConfig.find().lean()
     ]);
 
     res.status(200).json({
       success: true,
       data: {
-        metrics: { users, resumes, coverLetters, analyses, jobs, applications },
+        metrics: { users, resumes, coverLetters, analyses, jobs },
         providers
       }
     });

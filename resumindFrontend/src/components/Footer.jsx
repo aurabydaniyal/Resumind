@@ -17,7 +17,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-slate-400 text-xs leading-relaxed max-w-md">
-              Complete AI career platform featuring ATS rubric scoring, 5-template Resume Builder, AI Cover Letter Studio, live multi-provider job discovery, and application tracking without fabricating credentials.
+              Focused AI career platform featuring ATS rubric scoring, 5-template Resume Builder, AI Cover Letter Studio, and live multi-provider job discovery & compatibility matching without fabricating credentials.
             </p>
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
               <span className="flex items-center gap-1">
@@ -37,7 +37,7 @@ export default function Footer() {
             <ul className="space-y-2 text-xs">
               <li>
                 <Link to="/jobs" className="hover:text-electric-400 transition-colors">
-                  Job Discovery & Match
+                  Live Job Discovery
                 </Link>
               </li>
               <li>

@@ -6,20 +6,17 @@ const { connectDB } = require('./config/db');
 const { generalLimiter } = require('./middleware/rateLimiters');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
-// Existing route modules (100% preserved)
+// Core route modules
 const healthRoutes = require('./routes/healthRoutes');
 const authRoutes = require('./routes/authRoutes');
 const resumeRoutes = require('./routes/resumeRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const analysisRoutes = require('./routes/analysisRoutes');
 
-// v2.0 SaaS & Cover Letter Studio route modules
+// Cover Letter Studio, Job Discovery, Profile, SaaS & Admin
 const coverLetterRoutes = require('./routes/coverLetterRoutes');
 const resumeVersionRoutes = require('./routes/resumeVersionRoutes');
 const jobRoutes = require('./routes/jobRoutes');
-const recruiterRoutes = require('./routes/recruiterRoutes');
-const applicationRoutes = require('./routes/applicationRoutes');
-const emailRoutes = require('./routes/emailRoutes');
 const profileRoutes = require('./routes/profileRoutes');
 const saasRoutes = require('./routes/saasRoutes');
 const adminRoutes = require('./routes/adminRoutes');
@@ -70,21 +67,15 @@ apiRouter.use('/auth', authRoutes);
 apiRouter.use('/resumes', resumeRoutes);
 apiRouter.use('/ai', aiRoutes);
 apiRouter.use('/analyses', analysisRoutes);
-
-// v2.0 routes
 apiRouter.use('/cover-letters', coverLetterRoutes);
 apiRouter.use('/resume-versions', resumeVersionRoutes);
 apiRouter.use('/jobs', jobRoutes);
-apiRouter.use('/recruiters', recruiterRoutes);
-apiRouter.use('/applications', applicationRoutes);
-apiRouter.use('/email', emailRoutes);
 apiRouter.use('/profile', profileRoutes);
 apiRouter.use('/admin', adminRoutes);
 apiRouter.use('/', saasRoutes);
 
 app.use(config.API_PREFIX, apiRouter);
 
-// Root fallback for quick ping
 app.get('/', (req, res) => {
   res.json({
     name: 'Resumind AI API',
@@ -93,7 +84,6 @@ app.get('/', (req, res) => {
   });
 });
 
-// 404 & Centralized Error Handlers
 app.use(notFoundHandler);
 app.use(errorHandler);
 

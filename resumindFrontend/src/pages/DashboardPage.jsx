@@ -14,7 +14,6 @@ import WeeklyLimitModal, { formatRemainingTime } from '../components/WeeklyLimit
 import { RESUME_TEMPLATES } from '../components/templates/themeUtils';
 import { DEMO_RESUME_DATA } from '../components/templates/demoResumeData';
 import {
-  Sparkles,
   FileSearch,
   PenTool,
   Clock,
@@ -27,9 +26,6 @@ import {
   Eye,
   ShieldCheck,
   Briefcase,
-  ClipboardList,
-  Users,
-  Mail,
   FileSignature
 } from 'lucide-react';
 
@@ -41,7 +37,6 @@ export default function DashboardPage() {
   const [resumes, setResumes] = useState([]);
   const [coverLetters, setCoverLetters] = useState([]);
   const [analyses, setAnalyses] = useState([]);
-  const [applications, setApplications] = useState([]);
   const [savedJobs, setSavedJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState(null);
@@ -76,18 +71,16 @@ export default function DashboardPage() {
     refreshUser();
     async function fetchDashboardData() {
       try {
-        const [resumesRes, analysesRes, lettersRes, appsRes, jobsRes] = await Promise.allSettled([
+        const [resumesRes, analysesRes, lettersRes, jobsRes] = await Promise.allSettled([
           api.listResumes(),
           api.listAnalyses(),
           api.listCoverLetters(),
-          api.listApplications(),
           api.listSavedJobs()
         ]);
 
         if (resumesRes.status === 'fulfilled') setResumes(resumesRes.value.data?.resumes || []);
         if (analysesRes.status === 'fulfilled') setAnalyses(analysesRes.value.data?.analyses || []);
         if (lettersRes.status === 'fulfilled') setCoverLetters(lettersRes.value.data?.coverLetters || []);
-        if (appsRes.status === 'fulfilled') setApplications(appsRes.value.data?.applications || []);
         if (jobsRes.status === 'fulfilled') setSavedJobs(jobsRes.value.data?.jobs || []);
       } catch (err) {
         console.error('Failed to load dashboard data:', err);
@@ -196,7 +189,7 @@ export default function DashboardPage() {
             Candidate Hub — <span className="text-electric-400">{user?.name || 'Candidate'}</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Your complete AI job-search command center: resumes, cover letters, live jobs, and application pipeline.
+            Build ATS resumes, craft tailored cover letters, analyze keywords, and discover live jobs.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -226,7 +219,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Weekly Limit Left Status Bar — Live Timer ONLY shows when a limit runs out */}
+      {/* Weekly Limit Left Status Bar */}
       <div className="glass-panel px-4 py-3.5 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 border border-blue-500/20">
         <div className="flex items-center gap-2.5 text-xs">
           <div className="w-7 h-7 rounded-lg bg-electric-600/20 border border-electric-500/30 flex items-center justify-center shrink-0">
@@ -280,80 +273,62 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Real Workspace Metrics Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="glass-card p-4 rounded-2xl">
-          <span className="text-[11px] text-slate-400 block mb-1">Resumes</span>
+      {/* Metrics Row (4 clean stats) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="glass-card p-5 rounded-2xl">
+          <span className="text-xs text-slate-400 block mb-1">Active Resumes</span>
           <strong className="text-2xl font-extrabold text-white">{resumes.length}</strong>
         </div>
-        <div className="glass-card p-4 rounded-2xl">
-          <span className="text-[11px] text-slate-400 block mb-1">Cover Letters</span>
+        <div className="glass-card p-5 rounded-2xl">
+          <span className="text-xs text-slate-400 block mb-1">Cover Letters</span>
           <strong className="text-2xl font-extrabold text-white">{coverLetters.length}</strong>
         </div>
-        <div className="glass-card p-4 rounded-2xl">
-          <span className="text-[11px] text-slate-400 block mb-1">Saved Jobs</span>
+        <div className="glass-card p-5 rounded-2xl">
+          <span className="text-xs text-slate-400 block mb-1">Saved Live Jobs</span>
           <strong className="text-2xl font-extrabold text-electric-400">{savedJobs.length}</strong>
         </div>
-        <div className="glass-card p-4 rounded-2xl">
-          <span className="text-[11px] text-slate-400 block mb-1">Applications</span>
-          <strong className="text-2xl font-extrabold text-white">{applications.length}</strong>
-        </div>
-        <div className="glass-card p-4 rounded-2xl col-span-2 lg:col-span-1">
-          <span className="text-[11px] text-slate-400 block mb-1">Avg ATS Score</span>
+        <div className="glass-card p-5 rounded-2xl">
+          <span className="text-xs text-slate-400 block mb-1">Average ATS Score</span>
           <strong className="text-2xl font-extrabold text-emerald-400">
-            {avgScore !== null ? `${avgScore}/100` : '—'}
+            {avgScore !== null ? `${avgScore}/100` : 'No reviews'}
           </strong>
         </div>
       </div>
 
-      {/* Feature-Based Quick Access Workspace Grid */}
+      {/* Core 4 Modules Quick Access Grid */}
       <div>
         <h2 className="text-sm font-bold text-slate-300 uppercase tracking-wider mb-3">
-          Career Workspace Modules
+          Core Platform Modules
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {[
             {
               to: '/jobs',
               icon: Briefcase,
-              title: 'Job Discovery & Match',
-              desc: 'Search live openings across global boards & compute ATS compatibility.',
+              title: 'Live Job Discovery & Match',
+              desc: 'Browse real internet job listings, inspect clean job descriptions, compute ATS compatibility, and tailor resumes.',
               badge: 'Live APIs'
             },
             {
               to: '/cover-letter',
               icon: FileSignature,
               title: 'AI Cover Letter Studio',
-              desc: 'Upload any resume & generate tailored A4 cover pages in 3 templates.',
-              badge: 'New'
+              desc: 'Upload any PDF/DOCX resume to generate a faithful tailored cover page in 3 A4 templates & custom colors.',
+              badge: '3 Templates'
             },
             {
               to: '/builder',
               icon: PenTool,
               title: '5-Template Resume Builder',
-              desc: 'Build, AI-import PDF/DOCX, customize colors & export PDF/DOCX.',
+              desc: 'Build from scratch or AI-import PDF/DOCX resumes, pick custom accent colors, and export PDF & Word DOCX.',
               badge: '5 Themes'
             },
             {
               to: '/analyzer',
               icon: FileSearch,
-              title: '100-Point ATS Analyzer',
-              desc: 'Check keyword gaps, strengths, and before/after bullet rewrites.',
+              title: '100-Point ATS Resume Analyzer',
+              desc: 'Inspect your 6-category score breakdown, job keyword gaps, and before/after bullet rewrites.',
               badge: 'Rubric'
-            },
-            {
-              to: '/applications',
-              icon: ClipboardList,
-              title: 'Application Pipeline',
-              desc: 'Track stages from Saved & Interview to Offer with follow-up dates.',
-              badge: 'Tracker'
-            },
-            {
-              to: '/emails',
-              icon: Mail,
-              title: 'Recruiters & AI Emails',
-              desc: 'Manage recruiter contacts and draft follow-up & outreach emails.',
-              badge: 'CRM'
             }
           ].map((feat) => {
             const Icon = feat.icon;

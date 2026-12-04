@@ -15,7 +15,7 @@ export function PrivacyPage() {
             <strong>In-Browser Document Parsing:</strong> When you upload a PDF, DOCX, or TXT file to Resumind AI for resume analysis, builder import, or cover letter generation, text extraction runs locally inside your browser. Raw files are not uploaded to public directories.
           </p>
           <p>
-            <strong>Private User Isolation:</strong> Every saved resume, cover letter, tailored version, recruiter contact, email draft, and application record is strictly scoped to your authenticated account. Other users cannot view or access your data.
+            <strong>Private User Isolation:</strong> Every saved resume, cover letter, tailored version, and ATS evaluation report is strictly scoped to your authenticated account. Other users cannot view or access your data.
           </p>
           <p>
             <strong>Full Ownership, Export & Deletion:</strong> You can export a complete JSON copy of your personal workspace data or permanently delete your account and all associated records at any time from Account Settings.
@@ -40,7 +40,7 @@ export function TermsPage() {
             <strong>Advisory Estimates Only:</strong> ATS rubric scores and Job Compatibility Match percentages are automated estimates based on industry best practices. They do not guarantee interviews, employment, or proprietary ATS pass-through.
           </p>
           <p>
-            <strong>Authentic Career Representation:</strong> Resumind AI never fabricates employers, degrees, dates, or performance metrics. Users remain responsible for reviewing and confirming the accuracy of generated resumes, cover letters, and email drafts before submission.
+            <strong>Authentic Career Representation:</strong> Resumind AI never fabricates employers, degrees, dates, or performance metrics. Users remain responsible for reviewing and confirming the accuracy of generated resumes and cover letters before submission.
           </p>
           <p>
             <strong>Permitted Job Sources:</strong> Job listings displayed in Job Discovery come from public APIs and company ATS boards with clear source attribution and original application URLs.

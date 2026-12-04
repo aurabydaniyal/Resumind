@@ -12,8 +12,7 @@ const {
   parseResumeSchema,
   generateCoverLetterSchema,
   matchJobSchema,
-  tailorResumeSchema,
-  generateEmailSchema
+  tailorResumeSchema
 } = require('../validators/aiValidators');
 const { connectDB } = require('../config/db');
 
@@ -43,7 +42,7 @@ async function analyzeResume(req, res, next) {
         success: false,
         code: 'WEEKLY_LIMIT_REACHED',
         limitType: 'analysis',
-        error: 'You have reached your weekly limit of 10 ATS resume analyses. Your quota will automatically reset when the timer completes.',
+        error: 'You have reached your weekly limit of ATS resume analyses. Your quota will automatically reset when the timer completes.',
         quota
       });
     }
@@ -323,69 +322,11 @@ async function tailorResume(req, res, next) {
   }
 }
 
-async function generateEmail(req, res, next) {
-  try {
-    const validated = generateEmailSchema.parse(req.body);
-    await connectDB();
-
-    const user = await User.findById(req.user.id);
-    if (!user) {
-      return res.status(404).json({ success: false, error: 'User not found.' });
-    }
-
-    const quota = await user.syncWeeklyQuota();
-    if (quota.emailDraftsRemaining <= 0) {
-      return res.status(429).json({
-        success: false,
-        code: 'WEEKLY_LIMIT_REACHED',
-        limitType: 'email',
-        error: 'Weekly email draft generation limit reached. Your quota resets automatically.',
-        quota
-      });
-    }
-
-    let resumeSummary = '';
-    if (validated.resumeId) {
-      const resume = await Resume.findOne({ _id: validated.resumeId, userId: req.user.id }).lean();
-      if (resume) {
-        resumeSummary = `${resume.summary || ''}\nSkills: ${(resume.skills || [])
-          .flatMap((g) => g.items || [])
-          .join(', ')}`;
-      }
-    }
-
-    const draft = await aiProvider.generateRecruiterEmail({
-      emailType: validated.emailType,
-      candidateName: user.name,
-      resumeSummary,
-      jobTitle: validated.jobTitle,
-      companyName: validated.companyName,
-      recruiterName: validated.recruiterName,
-      notes: validated.notes
-    });
-
-    user.weeklyUsage.emailDraftsGenerated = (user.weeklyUsage.emailDraftsGenerated || 0) + 1;
-    await user.save();
-    UsageEvent.create({ userId: user._id, feature: 'email_generate' }).catch(() => {});
-
-    res.status(200).json({
-      success: true,
-      data: {
-        draft,
-        quota: user.getQuotaSummary()
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
 module.exports = {
   analyzeResume,
   improveResume,
   parseResume,
   generateCoverLetter,
   matchJob,
-  tailorResume,
-  generateEmail
+  tailorResume
 };

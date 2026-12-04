@@ -96,6 +96,7 @@ async function searchJobs(req, res, next) {
       .filter((j) => !j._id || !dismissedSet.has(String(j._id)))
       .map((j) => ({
         ...j,
+        descriptionText: stripHtml(j.descriptionText || ''),
         isSaved: j._id ? savedMap.has(String(j._id)) : false,
         matchResult: j._id ? savedMap.get(String(j._id))?.matchResult || null : null
       }));
@@ -140,6 +141,7 @@ async function listSavedJobs(req, res, next) {
       .filter((s) => s.jobId)
       .map((s) => ({
         ...s.jobId,
+        descriptionText: stripHtml(s.jobId.descriptionText || ''),
         isSaved: true,
         savedAt: s.savedAt,
         notes: s.notes,
@@ -165,6 +167,7 @@ async function getJobById(req, res, next) {
       data: {
         job: {
           ...job,
+          descriptionText: stripHtml(job.descriptionText || ''),
           isSaved: saved?.state === 'saved',
           matchResult: saved?.matchResult || null
         }

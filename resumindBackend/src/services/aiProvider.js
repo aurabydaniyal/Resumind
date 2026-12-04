@@ -261,12 +261,6 @@ const tailorResumeSchema = z.object({
   changeSummary: z.array(z.string()).default([])
 });
 
-// 7. Recruiter / Application Email Draft Schema
-const emailDraftAiSchema = z.object({
-  subject: z.string(),
-  body: z.string()
-});
-
 class AIProviderService {
   getApiKey() {
     return (process.env.GROQ_API_KEY || config.GROQ_API_KEY || '').trim();
@@ -736,45 +730,6 @@ ${JSON.stringify(resumeData, null, 2).slice(0, 24000)}`;
       modelVersion: this.getModel(),
       promptVersion: 'v2.0'
     };
-  }
-
-  async generateRecruiterEmail({
-    emailType = 'application',
-    candidateName,
-    resumeSummary,
-    jobTitle,
-    companyName,
-    recruiterName,
-    notes
-  }) {
-    const typeLabelMap = {
-      application: 'Job Application Cover Email',
-      recruiter_intro: 'Recruiter Introduction & Outreach',
-      follow_up: 'Polite Application Follow-Up Email',
-      interview_thank_you: 'Post-Interview Thank-You Email',
-      networking: 'Professional Networking Message',
-      status_inquiry: 'Application Status Inquiry Email'
-    };
-
-    const systemPrompt = `You are Resumind AI's Career Communication Assistant.
-Write a crisp, polite, ready-to-send ${typeLabelMap[emailType] || 'professional email'}.
-Never invent metrics or credentials not provided. Return JSON only: { "subject": string, "body": string }`;
-
-    const userPrompt = `Email Type: ${typeLabelMap[emailType] || emailType}
-Candidate Name: ${candidateName || 'Candidate'}
-Recruiter / Recipient Name: ${recruiterName || 'Hiring Team'}
-Target Company: ${companyName || 'the organization'}
-Target Role: ${jobTitle || 'open position'}
-Candidate Summary / Background: ${(resumeSummary || '').slice(0, 4000)}
-Extra Context / Notes: ${notes || 'None'}`;
-
-    const raw = await this.callGroq([
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt }
-    ]);
-
-    const parsed = await this.parseJsonWithRepair(raw);
-    return emailDraftAiSchema.parse(parsed);
   }
 }
 

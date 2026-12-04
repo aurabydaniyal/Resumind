@@ -16,15 +16,13 @@ const DEFAULT_PLANS = [
       '10 AI ATS Rubric Analyses / week',
       '10 AI Cover Letters / week (3 A4 templates)',
       '50 Multi-Provider Job Searches / week',
-      'Selectable-text PDF & ATS DOCX exports',
-      'Application Pipeline & Recruiter CRM'
+      'Selectable-text PDF & Word DOCX exports'
     ],
     entitlements: {
       resumesPerWeek: 10,
       analysesPerWeek: 10,
       coverLettersPerWeek: 10,
       jobSearchesPerWeek: 50,
-      emailDraftsPerWeek: 25,
       pdfAndDocxExport: true
     }
   },
@@ -40,22 +38,20 @@ const DEFAULT_PLANS = [
       '30 AI ATS Rubric Analyses / week',
       '30 AI Cover Letters / week',
       '150 Multi-Provider Job Searches / week',
-      '75 AI Recruiter Email Drafts / week',
-      'All PDF & DOCX export templates'
+      'All PDF & Word DOCX export templates'
     ],
     entitlements: {
       resumesPerWeek: 30,
       analysesPerWeek: 30,
       coverLettersPerWeek: 30,
       jobSearchesPerWeek: 150,
-      emailDraftsPerWeek: 75,
       pdfAndDocxExport: true
     }
   },
   {
     slug: 'premium',
     name: 'Executive Suite',
-    description: '5x priority weekly quotas for intensive executive transitions and high-volume outreach.',
+    description: '5x priority weekly quotas for executive transitions and tailored applications.',
     priceMonthly: 29,
     currency: 'USD',
     badge: 'Maximum Scale',
@@ -64,7 +60,6 @@ const DEFAULT_PLANS = [
       '50 AI ATS Rubric Analyses / week',
       '50 AI Cover Letters / week',
       '250 Multi-Provider Job Searches / week',
-      '125 AI Recruiter Email Drafts / week',
       'Priority ATS board matching & export history'
     ],
     entitlements: {
@@ -72,7 +67,6 @@ const DEFAULT_PLANS = [
       analysesPerWeek: 50,
       coverLettersPerWeek: 50,
       jobSearchesPerWeek: 250,
-      emailDraftsPerWeek: 125,
       pdfAndDocxExport: true
     }
   }

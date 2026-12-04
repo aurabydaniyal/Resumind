@@ -8,23 +8,67 @@ const KNOWN_SKILLS = [
   'machine learning', 'ai', 'llm', 'langchain', 'sql', 'nosql', 'microservices', 'figma', 'product management'
 ];
 
+const NAMED_ENTITIES = {
+  lt: '<',
+  gt: '>',
+  amp: '&',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  rsquo: "'",
+  lsquo: "'",
+  ldquo: '"',
+  rdquo: '"',
+  mdash: ' — ',
+  ndash: ' – ',
+  hellip: '...',
+  bull: '•',
+  middot: '•',
+  copy: '©',
+  reg: '®'
+};
+
+function decodeHtmlEntitiesOnce(input) {
+  return input
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = Number(dec);
+      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : ' ';
+    })
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : ' ';
+    })
+    .replace(/&([a-zA-Z]+);/g, (match, name) => {
+      const lower = name.toLowerCase();
+      return Object.prototype.hasOwnProperty.call(NAMED_ENTITIES, lower)
+        ? NAMED_ENTITIES[lower]
+        : match;
+    });
+}
+
 function stripHtml(html) {
   if (!html || typeof html !== 'string') return '';
-  return html
+
+  // Pass 1: decode HTML entities (Greenhouse and several feeds return entity-escaped HTML like &lt;p&gt;)
+  let text = decodeHtmlEntitiesOnce(decodeHtmlEntitiesOnce(html));
+
+  // Pass 2: remove script/style blocks & convert block/list tags into clean line breaks and bullets
+  text = text
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n')
+    .replace(/<\/(p|div|section|article|tr|h[1-6]|ul|ol)>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '\n• ')
     .replace(/<\/li>/gi, '\n')
-    .replace(/<li[^>]*>/gi, '• ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/[ \t]+/g, ' ')
+    .replace(/<[^>]*>/g, ' ');
+
+  // Pass 3: decode any entities revealed after tag removal and strip any stray angle-bracket tags
+  text = decodeHtmlEntitiesOnce(text).replace(/<[^>]*>/g, ' ');
+
+  return text
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t\u00A0]+/g, ' ')
+    .replace(/\n[ \t]+/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -73,12 +117,6 @@ function canonicalUrl(url = '') {
   }
 }
 
-/**
- * Deduplicates normalized jobs safely:
- * 1) Same provider + sourceJobId
- * 2) Same canonical applicationUrl
- * 3) Exact same normalized (company + title + location)
- */
 function deduplicateJobs(jobs = []) {
   const seenProviderIds = new Set();
   const seenUrls = new Set();

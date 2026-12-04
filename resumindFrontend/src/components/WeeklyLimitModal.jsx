@@ -37,12 +37,7 @@ const COPY_MAP = {
   jobSearch: {
     title: 'Weekly Job Search Quota Reached',
     subtitle:
-      'You have reached your weekly job discovery limit. Your saved jobs and application pipeline remain fully accessible.'
-  },
-  email: {
-    title: 'Weekly AI Email Draft Limit Reached',
-    subtitle:
-      'You have reached your weekly AI email generation quota. You can still edit or send existing drafts anytime.'
+      'You have reached your weekly job discovery limit. Your saved jobs and tailored resumes remain fully accessible.'
   }
 };
 

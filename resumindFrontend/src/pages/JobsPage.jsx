@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -15,8 +15,7 @@ import {
   ExternalLink,
   Sparkles,
   Wand2,
-  Mail,
-  FileCheck2,
+  FileSignature,
   X,
   Loader2,
   Plus,
@@ -27,6 +26,33 @@ import {
   Building2,
   Download
 } from 'lucide-react';
+
+/**
+ * Client-side plain text safeguard so HTML tags/entities never show up on UI cards
+ * even if an older DB document cached raw HTML.
+ */
+function toPlainText(input = '') {
+  if (!input || typeof input !== 'string') return '';
+  let str = input
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ');
+  str = str
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '\n• ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&[a-z0-9#]+;/gi, ' ')
+    .replace(/\s+\n/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+  return str;
+}
 
 export default function JobsPage() {
   const { user, updateQuota, refreshUser } = useAuth();
@@ -49,7 +75,7 @@ export default function JobsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  // Match & Tailor Modal State
+  // Job Details / Match / Tailor Modal
   const [activeJob, setActiveJob] = useState(null);
   const [selectedResumeId, setSelectedResumeId] = useState('');
   const [matchResult, setMatchResult] = useState(null);
@@ -57,7 +83,7 @@ export default function JobsPage() {
   const [tailoring, setTailoring] = useState(false);
   const [tailoredVersion, setTailoredVersion] = useState(null);
 
-  // URL Import Modal State
+  // URL Import Modal
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importUrl, setImportUrl] = useState('');
   const [importTitle, setImportTitle] = useState('');
@@ -65,14 +91,44 @@ export default function JobsPage() {
   const [importDesc, setImportDesc] = useState('');
   const [importing, setImporting] = useState(false);
 
-  // Add Board Modal
+  // Add Board Form
   const [boardCompany, setBoardCompany] = useState('');
   const [boardProvider, setBoardProvider] = useState('greenhouse');
   const [boardId, setBoardId] = useState('');
 
-  // Limit Modal
   const [limitModalOpen, setLimitModalOpen] = useState(false);
 
+  const runLiveJobSearch = useCallback(
+    async (customFilters = null) => {
+      setError('');
+      setSearching(true);
+      try {
+        const res = await api.searchJobs(
+          customFilters || {
+            query: query.trim(),
+            location: locationFilter.trim(),
+            workplaceType,
+            provider: providerFilter,
+            limit: 24
+          }
+        );
+        if (res?.data?.quota) updateQuota(res.data.quota);
+        setJobs(res?.data?.jobs || []);
+        setProviderStatuses(res?.data?.providerStatuses || []);
+      } catch (err) {
+        if (err.code === 'WEEKLY_LIMIT_REACHED' || err.status === 429) {
+          setLimitModalOpen(true);
+        } else {
+          setError(err.message || 'Could not fetch live job listings right now.');
+        }
+      } finally {
+        setSearching(false);
+      }
+    },
+    [query, locationFilter, workplaceType, providerFilter, updateQuota]
+  );
+
+  // Load saved resumes, saved jobs, company boards, and immediately fetch real live jobs from internet APIs
   useEffect(() => {
     refreshUser();
     Promise.allSettled([api.listResumes(), api.listSavedJobs(), api.listCompanyBoards()]).then(
@@ -90,33 +146,12 @@ export default function JobsPage() {
         }
       }
     );
+    runLiveJobSearch({ query: '', location: '', workplaceType: 'all', provider: 'all', limit: 24 });
   }, [refreshUser]);
 
-  const handleSearch = async (e) => {
+  const handleSearch = (e) => {
     if (e) e.preventDefault();
-    setError('');
-    setNotice('');
-    setSearching(true);
-    try {
-      const res = await api.searchJobs({
-        query: query.trim(),
-        location: locationFilter.trim(),
-        workplaceType,
-        provider: providerFilter,
-        limit: 24
-      });
-      if (res?.data?.quota) updateQuota(res.data.quota);
-      setJobs(res?.data?.jobs || []);
-      setProviderStatuses(res?.data?.providerStatuses || []);
-    } catch (err) {
-      if (err.code === 'WEEKLY_LIMIT_REACHED' || err.status === 429) {
-        setLimitModalOpen(true);
-      } else {
-        setError(err.message || 'Job search failed.');
-      }
-    } finally {
-      setSearching(false);
-    }
+    runLiveJobSearch();
   };
 
   const refreshSaved = async () => {
@@ -163,7 +198,7 @@ export default function JobsPage() {
 
   const handleRunMatch = async () => {
     if (!activeJob || !selectedResumeId) {
-      setError('Please select a saved resume to match against.');
+      setError('Please create/save a resume in Builder first to analyze job compatibility.');
       return;
     }
     setMatching(true);
@@ -201,25 +236,6 @@ export default function JobsPage() {
       setError(err.message || 'Could not generate tailored resume version.');
     } finally {
       setTailoring(false);
-    }
-  };
-
-  const handleTrackApplication = async (job) => {
-    try {
-      await api.createApplication({
-        company: job.company,
-        jobTitle: job.title,
-        jobUrl: job.applicationUrl || '',
-        location: job.location || '',
-        jobId: job._id || null,
-        resumeId: selectedResumeId || null,
-        resumeVersionId: tailoredVersion?._id || null,
-        status: 'preparing'
-      });
-      setNotice(`Added "${job.title}" at ${job.company} to your Application Tracker.`);
-      setTimeout(() => setNotice(''), 4000);
-    } catch (err) {
-      setError(err.message || 'Could not add to tracker.');
     }
   };
 
@@ -263,7 +279,7 @@ export default function JobsPage() {
         setBoards((prev) => [res.data.board, ...prev]);
         setBoardCompany('');
         setBoardId('');
-        setNotice('Company ATS board added! Search jobs to sync listings.');
+        setNotice('Company ATS board added! Refresh jobs to sync live openings.');
       }
     } catch (err) {
       setError(err.message || 'Could not add board.');
@@ -285,10 +301,10 @@ export default function JobsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-blue-500/15">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            Multi-Provider Job Discovery & Match
+            Live Job Discovery & AI Match
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Real live listings aggregated across Himalayas, RemoteOK, Jobicy, Arbeitnow, Greenhouse & Ashby.
+            Real live jobs fetched directly from Himalayas, RemoteOK, Jobicy, Arbeitnow, Greenhouse, Lever & Ashby.
           </p>
         </div>
 
@@ -299,7 +315,7 @@ export default function JobsPage() {
             className="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-200 bg-space-850 hover:bg-space-800 border border-blue-500/25 flex items-center gap-1.5"
           >
             <Link2 className="w-3.5 h-3.5 text-electric-400" />
-            <span>Import URL / LinkedIn</span>
+            <span>Import External URL</span>
           </button>
           <button
             type="button"
@@ -313,9 +329,9 @@ export default function JobsPage() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-space-900 border border-blue-500/20 w-fit text-xs font-semibold">
+      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-space-900 border border-blue-500/20 w-full sm:w-fit text-xs font-semibold overflow-x-auto no-scrollbar">
         {[
-          { id: 'discover', label: 'Search Live Jobs' },
+          { id: 'discover', label: 'Live Internet Jobs' },
           { id: 'saved', label: `Saved Jobs (${savedJobs.length})` },
           { id: 'boards', label: `Company ATS Boards (${boards.length})` }
         ].map((item) => (
@@ -323,7 +339,7 @@ export default function JobsPage() {
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
-            className={`px-3.5 py-1.5 rounded-lg transition-all ${
+            className={`px-3.5 py-1.5 rounded-lg transition-all whitespace-nowrap ${
               tab === item.id ? 'bg-electric-600 text-white' : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -353,7 +369,7 @@ export default function JobsPage() {
               <span>Add Company ATS Board</span>
             </h3>
             <p className="text-[11px] text-slate-400">
-              Register public Greenhouse, Lever, or Ashby company identifiers directly.
+              Register public Greenhouse, Lever, or Ashby company slugs directly.
             </p>
             <input
               type="text"
@@ -412,7 +428,7 @@ export default function JobsPage() {
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Role, skill or keyword (e.g. React, Backend, Engineer)"
+                    placeholder="Role, skill or keyword (e.g. React, Python, Engineer)"
                     className="w-full pl-9 pr-3 py-2 rounded-xl glass-input text-xs"
                   />
                 </div>
@@ -442,14 +458,13 @@ export default function JobsPage() {
                   className="py-2 px-4 rounded-xl text-xs font-bold text-white btn-3d flex items-center justify-center gap-2"
                 >
                   {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                  <span>{searching ? 'Searching...' : 'Find Real Jobs'}</span>
+                  <span>{searching ? 'Fetching...' : 'Search Live Jobs'}</span>
                 </button>
               </div>
 
-              {/* Provider Filter & Live Status Pills */}
               {providerStatuses.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-blue-500/15 text-[11px]">
-                  <span className="text-slate-400 font-semibold mr-1">Providers:</span>
+                  <span className="text-slate-400 font-semibold mr-1">Live Sources:</span>
                   {providerStatuses.map((ps) => (
                     <button
                       key={ps.providerId}
@@ -477,31 +492,36 @@ export default function JobsPage() {
             </form>
           )}
 
-          {/* Jobs Grid */}
           {searching || loadingSaved ? (
             <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-3">
               <Loader2 className="w-8 h-8 animate-spin text-electric-500" />
-              <p className="text-xs">Querying live job providers...</p>
+              <p className="text-xs">Fetching live job openings from the internet...</p>
             </div>
           ) : displayedJobs.length === 0 ? (
             <div className="glass-panel p-10 rounded-2xl text-center space-y-3">
               <Briefcase className="w-10 h-10 text-electric-400 mx-auto" />
               <h3 className="text-base font-bold text-white">
-                {tab === 'saved' ? 'No saved jobs yet' : 'Ready to search live job opportunities'}
+                {tab === 'saved' ? 'No saved jobs yet' : 'No matching live jobs found'}
               </h3>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
                 {tab === 'saved'
-                  ? 'Save jobs from live search or import any external job URL manually.'
-                  : 'Click "Find Real Jobs" above to fetch real-time openings across permitted global & remote job boards.'}
+                  ? 'Bookmark jobs from Live Internet Jobs or import any external job URL manually.'
+                  : 'Try clearing search filters or clicking Search Live Jobs again.'}
               </p>
               {tab === 'discover' && (
                 <button
                   type="button"
-                  onClick={() => handleSearch()}
+                  onClick={() => {
+                    setQuery('');
+                    setLocationFilter('');
+                    setWorkplaceType('all');
+                    setProviderFilter('all');
+                    runLiveJobSearch({ query: '', location: '', workplaceType: 'all', provider: 'all', limit: 24 });
+                  }}
                   className="px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-3d inline-flex items-center gap-2"
                 >
                   <Search className="w-4 h-4" />
-                  <span>Load Live Jobs Now</span>
+                  <span>Reload Live Jobs</span>
                 </button>
               )}
             </div>
@@ -509,133 +529,137 @@ export default function JobsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {displayedJobs
                 .filter((j) => providerFilter === 'all' || j.provider === providerFilter)
-                .map((job, idx) => (
-                  <div key={job._id || `${job.provider}-${idx}`} className="glass-card p-5 rounded-2xl flex flex-col justify-between space-y-4">
-                    <div className="space-y-2.5">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="font-bold text-white text-base leading-snug">{job.title}</h3>
-                          <p className="text-xs text-electric-400 font-semibold mt-0.5">{job.company}</p>
+                .map((job, idx) => {
+                  const cleanDesc = toPlainText(job.descriptionText || '');
+                  return (
+                    <div
+                      key={job._id || `${job.provider}-${idx}`}
+                      className="glass-card p-5 rounded-2xl flex flex-col justify-between space-y-4"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-white text-base leading-snug">{job.title}</h3>
+                            <p className="text-xs text-electric-400 font-semibold mt-0.5">{job.company}</p>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {job._id && (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSave(job)}
+                                className={`p-1.5 rounded-lg border transition-colors ${
+                                  job.isSaved
+                                    ? 'bg-electric-600/25 text-electric-400 border-electric-500/40'
+                                    : 'bg-space-900 text-slate-400 hover:text-white border-blue-500/20'
+                                }`}
+                                title={job.isSaved ? 'Saved' : 'Save Job'}
+                              >
+                                {job.isSaved ? (
+                                  <BookmarkCheck className="w-4 h-4" />
+                                ) : (
+                                  <Bookmark className="w-4 h-4" />
+                                )}
+                              </button>
+                            )}
+                            {job._id && tab === 'discover' && (
+                              <button
+                                type="button"
+                                onClick={() => handleDismiss(job._id)}
+                                className="p-1.5 rounded-lg bg-space-900 text-slate-500 hover:text-rose-400 border border-blue-500/20"
+                                title="Dismiss"
+                              >
+                                <XCircle className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          {job._id && (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleSave(job)}
-                              className={`p-1.5 rounded-lg border transition-colors ${
-                                job.isSaved
-                                  ? 'bg-electric-600/25 text-electric-400 border-electric-500/40'
-                                  : 'bg-space-900 text-slate-400 hover:text-white border-blue-500/20'
-                              }`}
-                              title={job.isSaved ? 'Saved' : 'Save Job'}
-                            >
-                              {job.isSaved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
-                            </button>
-                          )}
-                          {job._id && tab === 'discover' && (
-                            <button
-                              type="button"
-                              onClick={() => handleDismiss(job._id)}
-                              className="p-1.5 rounded-lg bg-space-900 text-slate-500 hover:text-rose-400 border border-blue-500/20"
-                              title="Dismiss"
-                            >
-                              <XCircle className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                        <span className="px-2 py-0.5 rounded bg-space-900 text-slate-300 border border-blue-500/20 flex items-center gap-1">
-                          <Globe className="w-3 h-3 text-electric-400" />
-                          {job.location || 'Unspecified'}
-                        </span>
-                        <span className="px-2 py-0.5 rounded bg-electric-950/80 text-electric-300 border border-electric-500/25 capitalize">
-                          {job.workplaceType || 'unknown'}
-                        </span>
-                        {(job.salaryMin || job.salaryMax) && (
-                          <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-500/25">
-                            {job.salaryCurrency || '$'}
-                            {job.salaryMin ? job.salaryMin.toLocaleString() : ''}
-                            {job.salaryMax ? ` - ${job.salaryMax.toLocaleString()}` : ''}
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          <span className="px-2 py-0.5 rounded bg-space-900 text-slate-300 border border-blue-500/20 flex items-center gap-1">
+                            <Globe className="w-3 h-3 text-electric-400" />
+                            {job.location || 'Unspecified'}
                           </span>
+                          <span className="px-2 py-0.5 rounded bg-electric-950/80 text-electric-300 border border-electric-500/25 capitalize">
+                            {job.workplaceType || 'unknown'}
+                          </span>
+                          {(job.salaryMin || job.salaryMax) && (
+                            <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-500/25">
+                              {job.salaryCurrency || '$'}
+                              {job.salaryMin ? job.salaryMin.toLocaleString() : ''}
+                              {job.salaryMax ? ` - ${job.salaryMax.toLocaleString()}` : ''}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-xs text-slate-300 line-clamp-4 leading-relaxed whitespace-pre-line">
+                          {cleanDesc || 'Click Match & Details or Apply Source to inspect full posting.'}
+                        </p>
+
+                        {Array.isArray(job.requiredSkills) && job.requiredSkills.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {job.requiredSkills.slice(0, 6).map((s) => (
+                              <span
+                                key={s}
+                                className="text-[10px] px-2 py-0.5 rounded bg-space-900 text-slate-300 border border-blue-500/15"
+                              >
+                                {s}
+                              </span>
+                            ))}
+                          </div>
                         )}
                       </div>
 
-                      <p className="text-xs text-slate-300 line-clamp-3 leading-relaxed">
-                        {job.descriptionText || 'View full posting on provider site.'}
-                      </p>
-
-                      {Array.isArray(job.requiredSkills) && job.requiredSkills.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {job.requiredSkills.slice(0, 6).map((s) => (
-                            <span
-                              key={s}
-                              className="text-[10px] px-2 py-0.5 rounded bg-space-900 text-slate-300 border border-blue-500/15"
-                            >
-                              {s}
-                            </span>
-                          ))}
+                      <div className="pt-3 border-t border-space-800 space-y-2.5">
+                        <div className="flex items-center justify-between text-[11px] text-slate-400">
+                          <span>{job.attributionText}</span>
+                          <a
+                            href={job.applicationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-electric-400 hover:text-white font-semibold inline-flex items-center gap-1 shrink-0"
+                          >
+                            <span>Apply Official</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
                         </div>
-                      )}
-                    </div>
 
-                    <div className="pt-3 border-t border-space-800 space-y-2.5">
-                      <div className="flex items-center justify-between text-[11px] text-slate-400">
-                        <span>{job.attributionText}</span>
-                        <a
-                          href={job.applicationUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-electric-400 hover:text-white font-semibold inline-flex items-center gap-1"
-                        >
-                          <span>Apply Source</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openMatchModal(job)}
-                          className="py-2 px-2 rounded-xl text-[11px] font-bold text-white btn-3d flex items-center justify-center gap-1"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>Match & Tailor</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigate('/cover-letter', { state: { job } })}
-                          className="py-2 px-2 rounded-xl text-[11px] font-semibold text-electric-300 bg-electric-950/80 hover:bg-electric-900 border border-electric-500/30 flex items-center justify-center gap-1"
-                        >
-                          <Mail className="w-3.5 h-3.5" />
-                          <span>Cover Letter</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleTrackApplication(job)}
-                          className="py-2 px-2 rounded-xl text-[11px] font-semibold text-slate-200 bg-space-850 hover:bg-space-800 border border-blue-500/25 flex items-center justify-center gap-1"
-                        >
-                          <FileCheck2 className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Track</span>
-                        </button>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openMatchModal(job)}
+                            className="py-2 px-3 rounded-xl text-xs font-bold text-white btn-3d flex items-center justify-center gap-1.5"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>Match, Tailor & Details</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => navigate('/cover-letter', { state: { job } })}
+                            className="py-2 px-3 rounded-xl text-xs font-semibold text-electric-300 bg-electric-950/80 hover:bg-electric-900 border border-electric-500/30 flex items-center justify-center gap-1.5"
+                          >
+                            <FileSignature className="w-3.5 h-3.5" />
+                            <span>Generate Cover Letter</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
             </div>
           )}
         </>
       )}
 
-      {/* Explainable Match & Tailor Modal */}
+      {/* Job Details, Match & Tailored Resume Modal */}
       {activeJob && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-space-950/85 backdrop-blur-md">
           <div className="glass-panel w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8 space-y-5 border border-blue-500/35">
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-space-800">
               <div>
                 <h3 className="text-lg font-extrabold text-white">{activeJob.title}</h3>
-                <p className="text-xs text-electric-400 font-semibold">{activeJob.company}</p>
+                <p className="text-xs text-electric-400 font-semibold">
+                  {activeJob.company} • {activeJob.location || 'Remote / Unspecified'}
+                </p>
               </div>
               <button
                 type="button"
@@ -644,6 +668,25 @@ export default function JobsPage() {
               >
                 <X className="w-4 h-4" />
               </button>
+            </div>
+
+            {/* Clean Plain-Text Full Job Description */}
+            <div className="p-4 rounded-2xl bg-space-900/90 border border-blue-500/20 max-h-56 overflow-y-auto space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <span>Full Job Description</span>
+                <a
+                  href={activeJob.applicationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-electric-400 hover:text-white inline-flex items-center gap-1 normal-case"
+                >
+                  <span>Apply on Official Page</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+              <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
+                {toPlainText(activeJob.descriptionText || '') || 'No detailed description provided by source.'}
+              </p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
@@ -657,7 +700,7 @@ export default function JobsPage() {
                   className="w-full px-3 py-2.5 rounded-xl glass-input text-xs"
                 >
                   {resumes.length === 0 ? (
-                    <option value="">Please create/save a resume in Builder first</option>
+                    <option value="">Create & save a resume in Builder first</option>
                   ) : (
                     resumes.map((r) => (
                       <option key={r._id} value={r._id}>
@@ -683,7 +726,7 @@ export default function JobsPage() {
                 className="py-2.5 px-4 rounded-xl text-xs font-bold text-emerald-300 bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-500/35 flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {tailoring ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
-                <span>Generate Tailored Resume</span>
+                <span>Tailor Resume</span>
               </button>
             </div>
 
@@ -738,7 +781,7 @@ export default function JobsPage() {
                       Tailored Version Created: {tailoredVersion.title}
                     </h4>
                     <p className="text-[11px] text-emerald-300">
-                      Original resume preserved untouched. Review changes & export anytime.
+                      Original resume preserved untouched. Download PDF or Word DOCX directly.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -778,7 +821,7 @@ export default function JobsPage() {
         </div>
       )}
 
-      {/* Manual Job URL Import Modal (SSRF-protected) */}
+      {/* Manual Job URL Import Modal */}
       {importModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-space-950/85 backdrop-blur-md">
           <form
@@ -792,7 +835,7 @@ export default function JobsPage() {
               </button>
             </div>
             <p className="text-xs text-slate-400">
-              Safely import a public LinkedIn, Upwork, or company career URL into your private Saved Jobs workspace.
+              Safely import a public job URL into your private Saved Jobs list to match, tailor, or write a cover letter.
             </p>
             <input
               type="url"

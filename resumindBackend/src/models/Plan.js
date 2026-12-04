@@ -19,7 +19,6 @@ const planSchema = new mongoose.Schema(
       analysesPerWeek: { type: Number, default: 10 },
       coverLettersPerWeek: { type: Number, default: 10 },
       jobSearchesPerWeek: { type: Number, default: 50 },
-      emailDraftsPerWeek: { type: Number, default: 25 },
       pdfAndDocxExport: { type: Boolean, default: true }
     },
     active: { type: Boolean, default: true }

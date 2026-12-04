@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
-// Existing Pages
+// Core Pages
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -12,16 +12,11 @@ import DashboardPage from './pages/DashboardPage';
 import AnalyzerPage from './pages/AnalyzerPage';
 import AnalysisResultsPage from './pages/AnalysisResultsPage';
 import BuilderPage from './pages/BuilderPage';
+import CoverLetterPage from './pages/CoverLetterPage';
+import JobsPage from './pages/JobsPage';
 import SavedResumesPage from './pages/SavedResumesPage';
 import SavedAnalysesPage from './pages/SavedAnalysesPage';
 import AccountPage from './pages/AccountPage';
-
-// New SaaS & Cover Letter Studio Pages
-import CoverLetterPage from './pages/CoverLetterPage';
-import JobsPage from './pages/JobsPage';
-import ApplicationsPage from './pages/ApplicationsPage';
-import RecruitersPage from './pages/RecruitersPage';
-import EmailAssistantPage from './pages/EmailAssistantPage';
 import PricingPage from './pages/PricingPage';
 import { PrivacyPage, TermsPage } from './pages/LegalPage';
 import AdminPage from './pages/AdminPage';
@@ -71,9 +66,6 @@ export default function App() {
               <Route path="/builder" element={<ProtectedRoute><BuilderPage /></ProtectedRoute>} />
               <Route path="/cover-letter" element={<ProtectedRoute><CoverLetterPage /></ProtectedRoute>} />
               <Route path="/jobs" element={<ProtectedRoute><JobsPage /></ProtectedRoute>} />
-              <Route path="/applications" element={<ProtectedRoute><ApplicationsPage /></ProtectedRoute>} />
-              <Route path="/recruiters" element={<ProtectedRoute><RecruitersPage /></ProtectedRoute>} />
-              <Route path="/emails" element={<ProtectedRoute><EmailAssistantPage /></ProtectedRoute>} />
               <Route path="/resumes" element={<ProtectedRoute><SavedResumesPage /></ProtectedRoute>} />
               <Route path="/analyses" element={<ProtectedRoute><SavedAnalysesPage /></ProtectedRoute>} />
               <Route path="/analyses/:id" element={<ProtectedRoute><AnalysisResultsPage /></ProtectedRoute>} />

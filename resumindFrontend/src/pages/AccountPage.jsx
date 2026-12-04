@@ -423,7 +423,7 @@ export default function AccountPage() {
               <span>Data Ownership & Privacy</span>
             </h2>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Download a full JSON archive of your saved resumes, cover letters, ATS reports, job matches, and applications anytime, or permanently delete your account.
+              Download a full JSON archive of your saved resumes, cover letters, tailored versions, and ATS reports anytime, or permanently delete your account.
             </p>
 
             <div className="space-y-3">
@@ -468,7 +468,7 @@ export default function AccountPage() {
           <form onSubmit={handleDeleteAccount} className="glass-panel w-full max-w-md rounded-2xl p-6 space-y-4 border border-rose-500/35">
             <h3 className="text-base font-bold text-white">Confirm Permanent Account Deletion</h3>
             <p className="text-xs text-slate-300">
-              This will permanently remove your account, saved resumes, cover letters, applications, and ATS history. Enter your password to confirm.
+              This will permanently remove your account, saved resumes, cover letters, tailored versions, and ATS history. Enter your password to confirm.
             </p>
             {deleteError && <p className="text-xs text-rose-400">{deleteError}</p>}
             <input

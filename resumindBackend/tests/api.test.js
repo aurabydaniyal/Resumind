@@ -4,9 +4,9 @@ const mongoose = require('mongoose');
 const app = require('../src/app');
 const User = require('../src/models/User');
 const { isPrivateIp, validateExternalUrl } = require('../src/utils/ssrfGuard');
-const { deduplicateJobs, detectWorkplaceType } = require('../src/services/jobs/normalizeUtils');
+const { deduplicateJobs, detectWorkplaceType, stripHtml } = require('../src/services/jobs/normalizeUtils');
 const aiProvider = require('../src/services/aiProvider');
-const { coverLetterCreateSchema, applicationCreateSchema } = require('../src/validators/workspaceValidators');
+const { coverLetterCreateSchema } = require('../src/validators/workspaceValidators');
 
 test.after(async () => {
   await mongoose.disconnect();
@@ -203,30 +203,37 @@ test('Deterministic weighted job match scoring calculates exact weighted sum (0-
   assert.equal(breakdown.preferredSkills.score, 5);
 });
 
-test('CoverLetter & Application Zod validators enforce valid templates, hex colors, and statuses', () => {
+test('stripHtml decodes double-escaped HTML entities and strips all tags into clean text', () => {
+  const escaped = '&amp;lt;div&amp;gt;&amp;lt;p&amp;gt;Hello &amp;amp; &amp;lt;b&amp;gt;World&amp;lt;/b&amp;gt;&amp;lt;/p&amp;gt;&amp;lt;ul&amp;gt;&amp;lt;li&amp;gt;Node.js&amp;lt;/li&amp;gt;&amp;lt;/ul&amp;gt;&amp;lt;/div&amp;gt;';
+  const cleaned = stripHtml(escaped);
+  assert.ok(!cleaned.includes('<'), `Unexpected '<' in cleaned text: ${cleaned}`);
+  assert.ok(!cleaned.includes('>'), `Unexpected '>' in cleaned text: ${cleaned}`);
+  assert.ok(cleaned.includes('Hello & World'), `Expected decoded text, got: ${cleaned}`);
+  assert.ok(cleaned.includes('• Node.js'), `Expected bullet list item, got: ${cleaned}`);
+});
+
+test('CoverLetter Zod validator enforces valid templates and hex colors', () => {
   const cl = coverLetterCreateSchema.parse({
     title: 'Backend Engineer Cover Letter',
     selectedTemplate: 'executive',
     accentColor: '#059669'
   });
   assert.equal(cl.selectedTemplate, 'executive');
-
-  const appDoc = applicationCreateSchema.parse({
-    company: 'Stripe',
-    jobTitle: 'Full Stack Engineer',
-    status: 'preparing'
-  });
-  assert.equal(appDoc.status, 'preparing');
+  assert.throws(() =>
+    coverLetterCreateSchema.parse({
+      title: 'Invalid Color Test',
+      accentColor: 'not-a-hex'
+    })
+  );
 });
 
 test('Protected endpoints reject unauthenticated requests with 401', async () => {
   const endpoints = [
     ['GET', '/api/v1/resumes'],
     ['GET', '/api/v1/cover-letters'],
+    ['GET', '/api/v1/resume-versions'],
     ['POST', '/api/v1/jobs/search'],
-    ['GET', '/api/v1/applications'],
-    ['GET', '/api/v1/recruiters'],
-    ['GET', '/api/v1/email/drafts'],
+    ['GET', '/api/v1/profile'],
     ['GET', '/api/v1/admin/overview']
   ];
 

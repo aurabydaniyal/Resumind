@@ -5,9 +5,6 @@ const ResumeVersion = require('../models/ResumeVersion');
 const CoverLetter = require('../models/CoverLetter');
 const Analysis = require('../models/Analysis');
 const SavedJob = require('../models/SavedJob');
-const Recruiter = require('../models/Recruiter');
-const Application = require('../models/Application');
-const EmailDraft = require('../models/EmailDraft');
 const AuditEvent = require('../models/AuditEvent');
 const { connectDB } = require('../config/db');
 
@@ -93,18 +90,14 @@ async function updatePreferences(req, res, next) {
 async function exportAccountData(req, res, next) {
   try {
     await connectDB();
-    const [user, resumes, versions, coverLetters, analyses, savedJobs, recruiters, applications, emailDrafts] =
-      await Promise.all([
-        User.findById(req.user.id),
-        Resume.find({ userId: req.user.id }).lean(),
-        ResumeVersion.find({ userId: req.user.id }).lean(),
-        CoverLetter.find({ userId: req.user.id }).lean(),
-        Analysis.find({ userId: req.user.id }).lean(),
-        SavedJob.find({ userId: req.user.id }).populate('jobId').lean(),
-        Recruiter.find({ userId: req.user.id }).lean(),
-        Application.find({ userId: req.user.id }).lean(),
-        EmailDraft.find({ userId: req.user.id }).lean()
-      ]);
+    const [user, resumes, versions, coverLetters, analyses, savedJobs] = await Promise.all([
+      User.findById(req.user.id),
+      Resume.find({ userId: req.user.id }).lean(),
+      ResumeVersion.find({ userId: req.user.id }).lean(),
+      CoverLetter.find({ userId: req.user.id }).lean(),
+      Analysis.find({ userId: req.user.id }).lean(),
+      SavedJob.find({ userId: req.user.id }).populate('jobId').lean()
+    ]);
 
     if (!user) return res.status(404).json({ success: false, error: 'User not found.' });
 
@@ -123,10 +116,7 @@ async function exportAccountData(req, res, next) {
         resumeVersions: versions,
         coverLetters,
         analyses,
-        savedJobs,
-        recruiters,
-        applications,
-        emailDrafts
+        savedJobs
       }
     });
   } catch (error) {
@@ -155,9 +145,6 @@ async function deleteAccount(req, res, next) {
       CoverLetter.deleteMany({ userId: user._id }),
       Analysis.deleteMany({ userId: user._id }),
       SavedJob.deleteMany({ userId: user._id }),
-      Recruiter.deleteMany({ userId: user._id }),
-      Application.deleteMany({ userId: user._id }),
-      EmailDraft.deleteMany({ userId: user._id }),
       User.deleteOne({ _id: user._id })
     ]);
 

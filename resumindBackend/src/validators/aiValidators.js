@@ -66,30 +66,11 @@ const tailorResumeSchema = z.object({
   jobData: z.record(z.any()).optional()
 });
 
-const generateEmailSchema = z.object({
-  emailType: z
-    .enum([
-      'application',
-      'recruiter_intro',
-      'follow_up',
-      'interview_thank_you',
-      'networking',
-      'status_inquiry'
-    ])
-    .default('application'),
-  resumeId: z.string().optional(),
-  recruiterName: z.string().trim().max(120).optional().default(''),
-  companyName: z.string().trim().max(120).optional().default(''),
-  jobTitle: z.string().trim().max(150).optional().default(''),
-  notes: z.string().trim().max(2000).optional().default('')
-});
-
 module.exports = {
   analyzeResumeSchema,
   improveResumeSchema,
   parseResumeSchema,
   generateCoverLetterSchema,
   matchJobSchema,
-  tailorResumeSchema,
-  generateEmailSchema
+  tailorResumeSchema
 };
