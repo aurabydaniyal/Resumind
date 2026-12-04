@@ -18,6 +18,9 @@ coverage/
 */.env.*
 !*/.env.example
 
+# Private developer-only internal documentation
+readme-lock.md
+
 # Vercel project configuration / build output
 .vercel
 */.vercel
