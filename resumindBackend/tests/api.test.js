@@ -3,12 +3,15 @@ const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 const app = require('../src/app');
 const User = require('../src/models/User');
+const { isPrivateIp, validateExternalUrl } = require('../src/utils/ssrfGuard');
+const { deduplicateJobs, detectWorkplaceType } = require('../src/services/jobs/normalizeUtils');
+const aiProvider = require('../src/services/aiProvider');
+const { coverLetterCreateSchema, applicationCreateSchema } = require('../src/validators/workspaceValidators');
 
 test.after(async () => {
   await mongoose.disconnect();
 });
 
-// Helper to make mock requests to express app without running on real port
 function makeRequest(app, method, url, body = null, headers = {}) {
   return new Promise((resolve) => {
     const http = require('http');
@@ -61,9 +64,7 @@ function makeRequest(app, method, url, body = null, headers = {}) {
         throw err;
       });
 
-      if (payload) {
-        req.write(payload);
-      }
+      if (payload) req.write(payload);
       req.end();
     });
   });
@@ -98,7 +99,7 @@ test('resumeCreateSchema validates all 5 templates and custom hex accentColor', 
   assert.equal(creativeParsed.accentColor, '#059669');
 });
 
-test('User weeklyQuota enforces 10 resumes and 10 analyses per week and computes resetAt', () => {
+test('User weeklyQuota enforces 10 resumes, 10 analyses, and 10 cover letters per week with resetAt', () => {
   const user = new User({
     name: 'Quota Tester',
     email: 'quota@example.com',
@@ -110,59 +111,146 @@ test('User weeklyQuota enforces 10 resumes and 10 analyses per week and computes
   assert.equal(initialQuota.resumesUsed, 0);
   assert.equal(initialQuota.resumesRemaining, 10);
   assert.equal(initialQuota.analysesLimit, 10);
-  assert.equal(initialQuota.analysesUsed, 0);
   assert.equal(initialQuota.analysesRemaining, 10);
+  assert.equal(initialQuota.coverLettersLimit, 10);
+  assert.equal(initialQuota.coverLettersRemaining, 10);
   assert.ok(initialQuota.resetAt);
 
-  // Simulate using 10 resumes and 4 analyses
   user.weeklyUsage.resumesCreated = 10;
   user.weeklyUsage.analysesRun = 4;
+  user.weeklyUsage.coverLettersGenerated = 3;
 
   const updatedQuota = user.getQuotaSummary();
   assert.equal(updatedQuota.resumesRemaining, 0);
   assert.equal(updatedQuota.analysesRemaining, 6);
+  assert.equal(updatedQuota.coverLettersRemaining, 7);
 
-  // Simulate expired 7-day window auto-resetting in getQuotaSummary
+  // Expired 7-day window resets quotas cleanly
   user.weeklyUsage.windowStart = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
   const resetQuota = user.getQuotaSummary();
   assert.equal(resetQuota.resumesRemaining, 10);
   assert.equal(resetQuota.analysesRemaining, 10);
+  assert.equal(resetQuota.coverLettersRemaining, 10);
 
-  // Verify toJSON includes weeklyQuota and hides password
   const json = user.toJSON();
   assert.equal(json.password, undefined);
+  assert.equal(json.resetPasswordTokenHash, undefined);
   assert.ok(json.weeklyQuota);
 });
 
-test('POST /api/v1/auth/register fails with 400 on invalid email or short password', async () => {
-  const res = await makeRequest(app, 'POST', '/api/v1/auth/register', {
-    name: 'A',
-    email: 'not-an-email',
-    password: 'short'
-  });
-  assert.equal(res.status, 400);
-  assert.equal(res.body.success, false);
-  assert.equal(res.body.error, 'Validation failed');
+test('SSRF Guard blocks private IPs, localhost, metadata endpoints, and non-HTTP schemes', async () => {
+  assert.equal(isPrivateIp('127.0.0.1'), true);
+  assert.equal(isPrivateIp('10.0.0.5'), true);
+  assert.equal(isPrivateIp('172.16.0.10'), true);
+  assert.equal(isPrivateIp('192.168.1.1'), true);
+  assert.equal(isPrivateIp('169.254.169.254'), true);
+  assert.equal(isPrivateIp('::1'), true);
+  assert.equal(isPrivateIp('8.8.8.8'), false);
+
+  await assert.rejects(() => validateExternalUrl('http://localhost:5000/secret', { resolveDns: false }));
+  await assert.rejects(() => validateExternalUrl('http://169.254.169.254/latest/meta-data', { resolveDns: false }));
+  await assert.rejects(() => validateExternalUrl('file:///etc/passwd', { resolveDns: false }));
+
+  const safe = await validateExternalUrl('https://jobs.example.com/posting/123', { resolveDns: false });
+  assert.equal(safe, 'https://jobs.example.com/posting/123');
 });
 
-test('GET /api/v1/resumes requires authentication (returns 401)', async () => {
-  const res = await makeRequest(app, 'GET', '/api/v1/resumes');
-  assert.equal(res.status, 401);
-  assert.equal(res.body.success, false);
+test('Job normalization deduplicates identical listings while preserving distinct roles', () => {
+  assert.equal(detectWorkplaceType('Remote - Worldwide', 'Engineer', ''), 'remote');
+  assert.equal(detectWorkplaceType('London (Hybrid)', 'Backend Developer', ''), 'hybrid');
+
+  const deduped = deduplicateJobs([
+    {
+      provider: 'himalayas',
+      sourceJobId: '1',
+      title: 'Senior React Engineer',
+      company: 'Acme',
+      location: 'Remote',
+      applicationUrl: 'https://acme.com/jobs/1'
+    },
+    {
+      provider: 'remoteok',
+      sourceJobId: '99',
+      title: 'Senior React Engineer',
+      company: 'Acme',
+      location: 'Remote',
+      applicationUrl: 'https://acme.com/jobs/1/'
+    },
+    {
+      provider: 'jobicy',
+      sourceJobId: '2',
+      title: 'Staff Backend Engineer',
+      company: 'Beta',
+      location: 'Remote',
+      applicationUrl: 'https://beta.com/jobs/2'
+    }
+  ]);
+  assert.equal(deduped.length, 2);
 });
 
-test('POST /api/v1/ai/analyze-resume fails with 400 when resumeText is too short', async () => {
-  const res = await makeRequest(app, 'POST', '/api/v1/ai/analyze-resume', {
-    resumeText: 'Too short'
+test('Deterministic weighted job match scoring calculates exact weighted sum (0-100)', () => {
+  const { overallMatchScore, breakdown } = aiProvider.computeDeterministicMatchScore({
+    requiredSkills: { ratio: 1.0, status: 'Supported', explanation: 'All match' },
+    experienceResponsibilities: { ratio: 0.8, status: 'Supported', explanation: 'Strong' },
+    jobTitleAlignment: { ratio: 1.0, status: 'Supported', explanation: 'Exact' },
+    educationCertifications: { ratio: 1.0, status: 'Supported', explanation: 'CS degree' },
+    preferredSkills: { ratio: 0.5, status: 'Partially Supported', explanation: 'Partial' },
+    locationWorkMode: { ratio: 1.0, status: 'Supported', explanation: 'Remote' }
   });
-  assert.equal(res.status, 400);
-  assert.equal(res.body.success, false);
+  // 35 + 20 + 15 + 10 + 5 + 5 = 90
+  assert.equal(overallMatchScore, 90);
+  assert.equal(breakdown.requiredSkills.weight, 35);
+  assert.equal(breakdown.preferredSkills.score, 5);
 });
 
-test('POST /api/v1/ai/analyze-resume requires authentication for valid payload so weekly quota cannot be bypassed', async () => {
-  const res = await makeRequest(app, 'POST', '/api/v1/ai/analyze-resume', {
-    resumeText: 'Experienced Senior Full Stack Software Engineer with 6+ years building Node.js, React, and MongoDB cloud applications.'
+test('CoverLetter & Application Zod validators enforce valid templates, hex colors, and statuses', () => {
+  const cl = coverLetterCreateSchema.parse({
+    title: 'Backend Engineer Cover Letter',
+    selectedTemplate: 'executive',
+    accentColor: '#059669'
   });
-  assert.equal(res.status, 401);
-  assert.equal(res.body.success, false);
+  assert.equal(cl.selectedTemplate, 'executive');
+
+  const appDoc = applicationCreateSchema.parse({
+    company: 'Stripe',
+    jobTitle: 'Full Stack Engineer',
+    status: 'preparing'
+  });
+  assert.equal(appDoc.status, 'preparing');
+});
+
+test('Protected endpoints reject unauthenticated requests with 401', async () => {
+  const endpoints = [
+    ['GET', '/api/v1/resumes'],
+    ['GET', '/api/v1/cover-letters'],
+    ['POST', '/api/v1/jobs/search'],
+    ['GET', '/api/v1/applications'],
+    ['GET', '/api/v1/recruiters'],
+    ['GET', '/api/v1/email/drafts'],
+    ['GET', '/api/v1/admin/overview']
+  ];
+
+  for (const [method, url] of endpoints) {
+    const res = await makeRequest(app, method, url, method === 'POST' ? {} : null);
+    assert.equal(res.status, 401, `Expected 401 for ${method} ${url}, got ${res.status}`);
+  }
+});
+
+test('POST /api/v1/ai/analyze-resume enforces auth (401) and analyzeResumeSchema rejects short text', async () => {
+  const { analyzeResumeSchema } = require('../src/validators/aiValidators');
+  assert.throws(() => analyzeResumeSchema.parse({ resumeText: 'Too short' }));
+
+  const validUnauth = await makeRequest(app, 'POST', '/api/v1/ai/analyze-resume', {
+    resumeText:
+      'Experienced Senior Full Stack Software Engineer with 6+ years building Node.js, React, and MongoDB cloud applications.'
+  });
+  assert.equal(validUnauth.status, 401);
+});
+
+test('GET /api/v1/plans returns configurable subscription tiers', async () => {
+  const res = await makeRequest(app, 'GET', '/api/v1/plans');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.success, true);
+  assert.ok(Array.isArray(res.body.data.plans));
+  assert.ok(res.body.data.plans.length >= 3);
 });

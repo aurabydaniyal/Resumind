@@ -13,7 +13,13 @@ import {
   FolderOpen,
   LayoutDashboard,
   ExternalLink,
-  ChevronRight
+  ChevronRight,
+  Briefcase,
+  FileSignature,
+  ClipboardList,
+  Users,
+  Mail,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -22,12 +28,10 @@ export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Close mobile drawer on route change
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  // Lock body scroll when mobile drawer is open
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = 'hidden';
@@ -49,7 +53,7 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 w-full border-b border-blue-500/15 bg-space-950/85 backdrop-blur-xl transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Brand Logo & Developer Attribution */}
             <div className="flex items-center gap-3">
@@ -64,12 +68,11 @@ export default function Navbar() {
                 </span>
               </Link>
 
-              {/* Developer Attribution Link */}
               <a
                 href="https://m-daniyal.vercel.app"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white bg-space-900/90 hover:bg-space-850 px-2.5 py-1 rounded-full border border-blue-500/20 hover:border-blue-500/40 transition-all shadow-sm"
+                className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white bg-space-900/90 hover:bg-space-850 px-2.5 py-1 rounded-full border border-blue-500/20 transition-all"
                 title="Developed by Daniyal"
               >
                 <span className="text-slate-500">By</span>
@@ -79,126 +82,105 @@ export default function Navbar() {
             </div>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-1">
               {isAuthenticated ? (
                 <>
-                  <Link
-                    to="/dashboard"
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                      isActive('/dashboard')
-                        ? 'text-white bg-electric-600/25 border border-electric-500/40 shadow-sm'
-                        : 'text-slate-300 hover:text-white hover:bg-space-850'
-                    }`}
-                  >
-                    <LayoutDashboard className="w-3.5 h-3.5 text-electric-400" />
-                    <span>Dashboard</span>
-                  </Link>
-
-                  <Link
-                    to="/analyzer"
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                      isActive('/analyzer')
-                        ? 'text-white bg-electric-600/25 border border-electric-500/40 shadow-sm'
-                        : 'text-slate-300 hover:text-white hover:bg-space-850'
-                    }`}
-                  >
-                    <FileSearch className="w-3.5 h-3.5 text-electric-400" />
-                    <span>Analyzer</span>
-                  </Link>
-
-                  <Link
-                    to="/builder"
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                      isActive('/builder')
-                        ? 'text-white bg-electric-600/25 border border-electric-500/40 shadow-sm'
-                        : 'text-slate-300 hover:text-white hover:bg-space-850'
-                    }`}
-                  >
-                    <PenTool className="w-3.5 h-3.5 text-electric-400" />
-                    <span>Builder</span>
-                  </Link>
-
-                  <Link
-                    to="/resumes"
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                      isActive('/resumes')
-                        ? 'text-white bg-electric-600/25 border border-electric-500/40 shadow-sm'
-                        : 'text-slate-300 hover:text-white hover:bg-space-850'
-                    }`}
-                  >
-                    <FolderOpen className="w-3.5 h-3.5 text-electric-400" />
-                    <span>My Resumes</span>
-                  </Link>
-
-                  <Link
-                    to="/analyses"
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                      isActive('/analyses')
-                        ? 'text-white bg-electric-600/25 border border-electric-500/40 shadow-sm'
-                        : 'text-slate-300 hover:text-white hover:bg-space-850'
-                    }`}
-                  >
-                    <History className="w-3.5 h-3.5 text-electric-400" />
-                    <span>History</span>
-                  </Link>
+                  {[
+                    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+                    { to: '/jobs', label: 'Jobs', icon: Briefcase },
+                    { to: '/builder', label: 'Builder', icon: PenTool },
+                    { to: '/cover-letter', label: 'Cover Letter', icon: FileSignature },
+                    { to: '/analyzer', label: 'Analyzer', icon: FileSearch },
+                    { to: '/applications', label: 'Tracker', icon: ClipboardList },
+                    { to: '/recruiters', label: 'Recruiters', icon: Users },
+                    { to: '/emails', label: 'Emails', icon: Mail }
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                          isActive(item.to)
+                            ? 'text-white bg-electric-600/25 border border-electric-500/40 shadow-sm'
+                            : 'text-slate-300 hover:text-white hover:bg-space-850'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 text-electric-400" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                  {user?.role === 'admin' && (
+                    <Link
+                      to="/admin"
+                      className={`flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold ${
+                        isActive('/admin')
+                          ? 'text-white bg-amber-600/25 border border-amber-500/40'
+                          : 'text-amber-300 hover:bg-space-850'
+                      }`}
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>Admin</span>
+                    </Link>
+                  )}
                 </>
               ) : (
                 <>
                   <a
                     href="/#features"
-                    className="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-space-850 transition-colors"
+                    className="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-space-850"
                   >
                     Capabilities
                   </a>
                   <a
-                    href="/#rubric"
-                    className="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-space-850 transition-colors"
-                  >
-                    Scoring Rubric
-                  </a>
-                  <a
                     href="/#templates"
-                    className="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-space-850 transition-colors"
+                    className="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-space-850"
                   >
                     Templates
                   </a>
+                  <Link
+                    to="/pricing"
+                    className="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-space-850"
+                  >
+                    Pricing
+                  </Link>
                 </>
               )}
             </nav>
 
             {/* Desktop Auth Controls */}
-            <div className="hidden md:flex items-center gap-3">
+            <div className="hidden lg:flex items-center gap-2.5">
               {isAuthenticated ? (
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <Link
                     to="/account"
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-200 hover:text-white bg-space-900 border border-blue-500/20 hover:border-blue-500/40 transition-all shadow-sm"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-200 hover:text-white bg-space-900 border border-blue-500/20 hover:border-blue-500/40 transition-all"
                   >
                     <div className="w-5 h-5 rounded-full bg-electric-600/30 text-electric-400 flex items-center justify-center font-bold text-[10px]">
                       {user?.name?.[0]?.toUpperCase() || 'U'}
                     </div>
-                    <span>{user?.name || 'Account'}</span>
+                    <span className="max-w-[90px] truncate">{user?.name || 'Account'}</span>
                   </Link>
                   <button
                     onClick={handleLogout}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-rose-400 hover:bg-rose-950/20 border border-transparent hover:border-rose-500/20 transition-all"
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-rose-400 hover:bg-rose-950/20 transition-all"
                     title="Sign out"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span>Sign Out</span>
                   </button>
                 </div>
               ) : (
                 <div className="flex items-center gap-2.5">
                   <Link
                     to="/login"
-                    className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-space-850 transition-colors"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-space-850"
                   >
                     Sign In
                   </Link>
                   <Link
                     to="/register"
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-electric-600 hover:bg-electric-500 shadow-glass-glow hover:shadow-blue-glow transition-all"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-electric-600 hover:bg-electric-500 shadow-glass-glow"
                   >
                     <span>Get Started</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -208,10 +190,10 @@ export default function Navbar() {
             </div>
 
             {/* Mobile Menu Toggle Button */}
-            <div className="flex md:hidden items-center gap-2">
+            <div className="flex lg:hidden items-center gap-2">
               <button
                 onClick={() => setMobileMenuOpen(true)}
-                className="p-2.5 rounded-xl text-slate-300 hover:text-white bg-space-900 border border-blue-500/20 focus:outline-none"
+                className="p-2.5 rounded-xl text-slate-300 hover:text-white bg-space-900 border border-blue-500/20"
                 aria-label="Open mobile navigation menu"
               >
                 <Menu className="w-5 h-5" />
@@ -221,21 +203,18 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Modern Mobile Slide-Over Drawer */}
+      {/* Mobile Slide-Over Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          {/* Backdrop with blur */}
+        <div className="fixed inset-0 z-50 lg:hidden">
           <div
             onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 bg-space-950/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-space-950/80 backdrop-blur-sm"
             aria-hidden="true"
           />
 
-          {/* Drawer Panel */}
-          <div className="fixed inset-y-0 right-0 max-w-xs w-full bg-space-900 border-l border-blue-500/25 p-6 shadow-2xl flex flex-col justify-between overflow-y-auto animate-in slide-in-from-right duration-200">
+          <div className="fixed inset-y-0 right-0 max-w-xs w-full bg-space-900 border-l border-blue-500/25 p-5 shadow-2xl flex flex-col justify-between overflow-y-auto">
             <div>
-              {/* Drawer Header */}
-              <div className="flex items-center justify-between pb-5 border-b border-space-800">
+              <div className="flex items-center justify-between pb-4 border-b border-space-800">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-electric-600 flex items-center justify-center">
                     <Sparkles className="w-4 h-4 text-white" />
@@ -246,16 +225,14 @@ export default function Navbar() {
                 </div>
                 <button
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-2 rounded-lg text-slate-400 hover:text-white bg-space-850 hover:bg-space-800"
-                  aria-label="Close menu"
+                  className="p-2 rounded-lg text-slate-400 hover:text-white bg-space-850"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* User Profile Card (if authenticated) */}
               {isAuthenticated && (
-                <div className="mt-5 p-3.5 rounded-xl bg-space-850 border border-blue-500/20 flex items-center gap-3">
+                <div className="mt-4 p-3 rounded-xl bg-space-850 border border-blue-500/20 flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-electric-600/30 text-electric-400 flex items-center justify-center font-bold text-sm">
                     {user?.name?.[0]?.toUpperCase() || 'U'}
                   </div>
@@ -266,127 +243,91 @@ export default function Navbar() {
                 </div>
               )}
 
-              {/* Navigation Links */}
-              <div className="mt-6 space-y-1">
+              <div className="mt-5 space-y-1">
                 {isAuthenticated ? (
                   <>
-                    <Link
-                      to="/dashboard"
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                        isActive('/dashboard')
-                          ? 'bg-electric-600 text-white shadow-sm'
-                          : 'text-slate-300 hover:bg-space-800 hover:text-white'
-                      }`}
-                    >
-                      <LayoutDashboard className="w-4 h-4 text-electric-400" />
-                      <span>Dashboard</span>
-                    </Link>
-                    <Link
-                      to="/analyzer"
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                        isActive('/analyzer')
-                          ? 'bg-electric-600 text-white shadow-sm'
-                          : 'text-slate-300 hover:bg-space-800 hover:text-white'
-                      }`}
-                    >
-                      <FileSearch className="w-4 h-4 text-electric-400" />
-                      <span>Resume Analyzer</span>
-                    </Link>
-                    <Link
-                      to="/builder"
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                        isActive('/builder')
-                          ? 'bg-electric-600 text-white shadow-sm'
-                          : 'text-slate-300 hover:bg-space-800 hover:text-white'
-                      }`}
-                    >
-                      <PenTool className="w-4 h-4 text-electric-400" />
-                      <span>Resume Builder</span>
-                    </Link>
-                    <Link
-                      to="/resumes"
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                        isActive('/resumes')
-                          ? 'bg-electric-600 text-white shadow-sm'
-                          : 'text-slate-300 hover:bg-space-800 hover:text-white'
-                      }`}
-                    >
-                      <FolderOpen className="w-4 h-4 text-electric-400" />
-                      <span>My Resumes</span>
-                    </Link>
-                    <Link
-                      to="/analyses"
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                        isActive('/analyses')
-                          ? 'bg-electric-600 text-white shadow-sm'
-                          : 'text-slate-300 hover:bg-space-800 hover:text-white'
-                      }`}
-                    >
-                      <History className="w-4 h-4 text-electric-400" />
-                      <span>Analysis History</span>
-                    </Link>
-                    <Link
-                      to="/account"
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                        isActive('/account')
-                          ? 'bg-electric-600 text-white shadow-sm'
-                          : 'text-slate-300 hover:bg-space-800 hover:text-white'
-                      }`}
-                    >
-                      <User className="w-4 h-4 text-electric-400" />
-                      <span>Account Settings</span>
-                    </Link>
+                    {[
+                      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+                      { to: '/jobs', label: 'Job Discovery & Match', icon: Briefcase },
+                      { to: '/builder', label: 'Resume Builder', icon: PenTool },
+                      { to: '/cover-letter', label: 'Cover Letter Studio', icon: FileSignature },
+                      { to: '/analyzer', label: 'ATS Analyzer', icon: FileSearch },
+                      { to: '/applications', label: 'Application Tracker', icon: ClipboardList },
+                      { to: '/recruiters', label: 'Recruiters CRM', icon: Users },
+                      { to: '/emails', label: 'Email Assistant', icon: Mail },
+                      { to: '/resumes', label: 'My Resumes', icon: FolderOpen },
+                      { to: '/analyses', label: 'Analysis History', icon: History },
+                      { to: '/pricing', label: 'Plans & Pricing', icon: Sparkles },
+                      { to: '/account', label: 'Account Settings', icon: User }
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold transition-all ${
+                            isActive(item.to)
+                              ? 'bg-electric-600 text-white'
+                              : 'text-slate-300 hover:bg-space-800 hover:text-white'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4 text-electric-400" />
+                          <span>{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                    {user?.role === 'admin' && (
+                      <Link
+                        to="/admin"
+                        className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-amber-300 hover:bg-space-800"
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>Admin Console</span>
+                      </Link>
+                    )}
                   </>
                 ) : (
                   <>
-                    <Link
-                      to="/"
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-space-800 hover:text-white"
-                    >
-                      <span>Home</span>
+                    <Link to="/" className="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-space-800">
+                      Home
                     </Link>
                     <a
                       href="/#features"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-space-800 hover:text-white"
+                      className="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-space-800"
                     >
-                      <span>Product Features</span>
-                    </a>
-                    <a
-                      href="/#rubric"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-space-800 hover:text-white"
-                    >
-                      <span>Scoring Rubric</span>
+                      Capabilities
                     </a>
                     <a
                       href="/#templates"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-space-800 hover:text-white"
+                      className="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-space-800"
                     >
-                      <span>Templates</span>
+                      Templates
                     </a>
+                    <Link to="/pricing" className="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-space-800">
+                      Pricing
+                    </Link>
                   </>
                 )}
               </div>
             </div>
 
-            {/* Drawer Footer & Developer Credit */}
-            <div className="pt-6 border-t border-space-800 space-y-4">
+            <div className="pt-5 border-t border-space-800 space-y-3 mt-5">
               <a
                 href="https://m-daniyal.vercel.app"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full flex items-center justify-between p-3 rounded-xl bg-space-850 border border-blue-500/20 text-xs text-slate-300 hover:text-white group"
+                className="w-full flex items-center justify-between p-3 rounded-xl bg-space-850 border border-blue-500/20 text-xs text-slate-300"
               >
                 <span>Developed by <strong className="text-electric-400">Daniyal</strong></span>
-                <ExternalLink className="w-3.5 h-3.5 text-electric-400 group-hover:translate-x-0.5 transition-transform" />
+                <ExternalLink className="w-3.5 h-3.5 text-electric-400" />
               </a>
 
               {isAuthenticated ? (
                 <button
                   onClick={handleLogout}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/30 transition-all"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-950/40 border border-rose-500/30"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>
@@ -395,13 +336,13 @@ export default function Navbar() {
                 <div className="flex flex-col gap-2">
                   <Link
                     to="/login"
-                    className="w-full text-center py-2.5 rounded-xl text-xs font-semibold text-slate-300 bg-space-800 hover:bg-space-700 border border-space-700"
+                    className="w-full text-center py-2.5 rounded-xl text-xs font-semibold text-slate-300 bg-space-800"
                   >
                     Sign In
                   </Link>
                   <Link
                     to="/register"
-                    className="w-full text-center py-2.5 rounded-xl text-xs font-semibold text-white bg-electric-600 hover:bg-electric-500 shadow-glass-glow"
+                    className="w-full text-center py-2.5 rounded-xl text-xs font-semibold text-white bg-electric-600"
                   >
                     Get Started Free
                   </Link>

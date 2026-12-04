@@ -18,7 +18,11 @@ import {
   Calendar,
   ArrowRight,
   Clock,
-  ShieldCheck
+  ShieldCheck,
+  Download,
+  Trash2,
+  Save,
+  Sliders
 } from 'lucide-react';
 
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -31,6 +35,21 @@ export default function AccountPage() {
   const [analysesCount, setAnalysesCount] = useState(0);
   const [bestScore, setBestScore] = useState(null);
 
+  // Editable Profile & Job Preferences
+  const [fullName, setFullName] = useState(user?.name || '');
+  const [headline, setHeadline] = useState(user?.profile?.headline || '');
+  const [location, setLocation] = useState(user?.profile?.location || '');
+  const [targetRolesInput, setTargetRolesInput] = useState(
+    (user?.preferences?.targetRoles || []).join(', ')
+  );
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileMsg, setProfileMsg] = useState('');
+
+  // Account Deletion Confirmation
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+
   const quota = user?.weeklyQuota || {
     resumesLimit: 10,
     resumesUsed: 0,
@@ -38,17 +57,28 @@ export default function AccountPage() {
     analysesLimit: 10,
     analysesUsed: 0,
     analysesRemaining: 10,
+    coverLettersLimit: 10,
+    coverLettersUsed: 0,
+    coverLettersRemaining: 10,
     resetAt: null
   };
 
-  const anyLimitExhausted = quota.resumesRemaining <= 0 || quota.analysesRemaining <= 0;
+  const anyLimitExhausted =
+    quota.resumesRemaining <= 0 || quota.analysesRemaining <= 0 || quota.coverLettersRemaining <= 0;
   const fallbackTargetRef = useRef(Date.now() + ONE_WEEK_MS);
   const [countdown, setCountdown] = useState(() =>
     formatRemainingTime(quota.resetAt ? new Date(quota.resetAt).getTime() : fallbackTargetRef.current)
   );
 
   useEffect(() => {
-    refreshUser();
+    refreshUser().then((fresh) => {
+      if (fresh) {
+        setFullName(fresh.name || '');
+        setHeadline(fresh.profile?.headline || '');
+        setLocation(fresh.profile?.location || '');
+        setTargetRolesInput((fresh.preferences?.targetRoles || []).join(', '));
+      }
+    });
     async function loadUserActivity() {
       try {
         const [resumesRes, analysesRes] = await Promise.allSettled([
@@ -56,25 +86,22 @@ export default function AccountPage() {
           api.listAnalyses()
         ]);
         if (resumesRes.status === 'fulfilled') {
-          const r = resumesRes.value?.data?.resumes || [];
-          setResumesCount(r.length);
+          setResumesCount((resumesRes.value?.data?.resumes || []).length);
         }
         if (analysesRes.status === 'fulfilled') {
           const a = analysesRes.value?.data?.analyses || [];
           setAnalysesCount(a.length);
           if (a.length > 0) {
-            const highest = Math.max(...a.map((item) => item.overallScore || 0));
-            setBestScore(highest);
+            setBestScore(Math.max(...a.map((item) => item.overallScore || 0)));
           }
         }
       } catch {
-        // Ignore silent activity stats error
+        // silent
       }
     }
     loadUserActivity();
   }, [refreshUser]);
 
-  // Live decreasing timer only runs when a weekly limit has run out
   useEffect(() => {
     if (!anyLimitExhausted) return;
     if (quota.resetAt) {
@@ -94,6 +121,61 @@ export default function AccountPage() {
     return () => clearInterval(interval);
   }, [anyLimitExhausted, quota.resetAt]);
 
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    setProfileMsg('');
+    try {
+      await api.updateProfile({
+        name: fullName.trim(),
+        profile: { headline: headline.trim(), location: location.trim() }
+      });
+      await api.updatePreferences({
+        targetRoles: targetRolesInput
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        onboardingCompleted: true
+      });
+      await refreshUser();
+      setProfileMsg('Profile and job preferences saved!');
+      setTimeout(() => setProfileMsg(''), 3500);
+    } catch (err) {
+      setProfileMsg(err.message || 'Update failed.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleExportData = async () => {
+    try {
+      const res = await api.exportAccountData();
+      const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `resumind-workspace-export.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err.message || 'Export failed.');
+    }
+  };
+
+  const handleDeleteAccount = async (e) => {
+    e.preventDefault();
+    setDeleteError('');
+    try {
+      await api.deleteAccount(deletePassword);
+      logout();
+      navigate('/');
+    } catch (err) {
+      setDeleteError(err.message || 'Could not delete account.');
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/');
@@ -112,6 +194,10 @@ export default function AccountPage() {
 
   const resumesPercent = Math.min(100, Math.round((quota.resumesUsed / quota.resumesLimit) * 100));
   const analysesPercent = Math.min(100, Math.round((quota.analysesUsed / quota.analysesLimit) * 100));
+  const coverPercent = Math.min(
+    100,
+    Math.round(((quota.coverLettersUsed || 0) / (quota.coverLettersLimit || 10)) * 100)
+  );
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 radial-bg">
@@ -142,7 +228,7 @@ export default function AccountPage() {
 
           <button
             onClick={handleLogout}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-950/50 hover:bg-rose-900/70 border border-rose-500/30 transition-all shadow-sm shrink-0"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-950/50 hover:bg-rose-900/70 border border-rose-500/30 transition-all shrink-0"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -153,7 +239,7 @@ export default function AccountPage() {
       {/* Career Activity Snapshot */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
         <div className="glass-card p-5 rounded-2xl flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-electric-600/20 border border-electric-500/30 flex items-center justify-center shrink-0 shadow-glass-glow">
+          <div className="w-12 h-12 rounded-xl bg-electric-600/20 border border-electric-500/30 flex items-center justify-center shrink-0">
             <FileText className="w-6 h-6 text-electric-400" />
           </div>
           <div>
@@ -185,7 +271,7 @@ export default function AccountPage() {
         </div>
       </div>
 
-      {/* Weekly Usage Limits Section (Live Countdown Timer only shown when a limit runs out) */}
+      {/* Weekly Usage Limits Section (Timer only visible when a limit runs out) */}
       <div className="glass-panel p-6 sm:p-7 rounded-2xl space-y-5 border border-blue-500/25">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-blue-500/15">
           <div>
@@ -194,7 +280,7 @@ export default function AccountPage() {
               <span>Weekly Usage Limit Left</span>
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Each account includes 10 new resume builds and 10 AI ATS evaluations per week.
+              Each account includes 10 weekly resume builds, 10 ATS analyses, and 10 AI cover letters.
             </p>
           </div>
 
@@ -215,214 +301,202 @@ export default function AccountPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* Resume Creation Quota Card */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-space-850/90 border border-blue-500/20 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 rounded-2xl bg-space-850/90 border border-blue-500/20 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-electric-600/20 border border-electric-500/30 flex items-center justify-center">
-                  <PenTool className="w-4 h-4 text-electric-400" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-white uppercase tracking-wide">Weekly Resume Builds</h3>
-                  <span className="text-[11px] text-slate-400">Editing existing resumes is unlimited</span>
-                </div>
-              </div>
-              <span
-                className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border ${
-                  quota.resumesRemaining > 0
-                    ? 'bg-emerald-950/70 text-emerald-400 border-emerald-500/30'
-                    : 'bg-amber-950/70 text-amber-400 border-amber-500/30'
-                }`}
-              >
-                {quota.resumesRemaining} / {quota.resumesLimit} Left
+              <h3 className="text-xs font-bold text-white uppercase">Resume Builds</h3>
+              <span className="px-2 py-0.5 rounded text-xs font-bold bg-space-900 text-electric-400">
+                {quota.resumesRemaining}/{quota.resumesLimit} left
               </span>
             </div>
-
-            <div className="w-full h-2.5 rounded-full bg-space-950 overflow-hidden border border-blue-500/15">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  quota.resumesRemaining === 0
-                    ? 'bg-gradient-to-r from-amber-500 to-rose-500'
-                    : 'bg-gradient-to-r from-electric-500 to-blue-400'
-                }`}
-                style={{ width: `${resumesPercent}%` }}
-              />
+            <div className="w-full h-2 rounded-full bg-space-950 overflow-hidden">
+              <div className="h-full bg-electric-500" style={{ width: `${resumesPercent}%` }} />
             </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Used this week: <strong className="text-slate-200">{quota.resumesUsed}</strong></span>
-              <span>Remaining: <strong className="text-slate-200">{quota.resumesRemaining} builds left</strong></span>
-            </div>
+            <p className="text-[11px] text-slate-400">Used: {quota.resumesUsed} (editing unlimited)</p>
           </div>
 
-          {/* AI Resume Analysis Quota Card */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-space-850/90 border border-blue-500/20 space-y-3">
+          <div className="p-4 rounded-2xl bg-space-850/90 border border-blue-500/20 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center">
-                  <FileSearch className="w-4 h-4 text-emerald-400" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-white uppercase tracking-wide">Weekly AI ATS Analyses</h3>
-                  <span className="text-[11px] text-slate-400">100-point rubric & keyword reviews</span>
-                </div>
-              </div>
-              <span
-                className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border ${
-                  quota.analysesRemaining > 0
-                    ? 'bg-emerald-950/70 text-emerald-400 border-emerald-500/30'
-                    : 'bg-amber-950/70 text-amber-400 border-amber-500/30'
-                }`}
-              >
-                {quota.analysesRemaining} / {quota.analysesLimit} Left
+              <h3 className="text-xs font-bold text-white uppercase">ATS Analyses</h3>
+              <span className="px-2 py-0.5 rounded text-xs font-bold bg-space-900 text-emerald-400">
+                {quota.analysesRemaining}/{quota.analysesLimit} left
               </span>
             </div>
-
-            <div className="w-full h-2.5 rounded-full bg-space-950 overflow-hidden border border-blue-500/15">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  quota.analysesRemaining === 0
-                    ? 'bg-gradient-to-r from-amber-500 to-rose-500'
-                    : 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                }`}
-                style={{ width: `${analysesPercent}%` }}
-              />
+            <div className="w-full h-2 rounded-full bg-space-950 overflow-hidden">
+              <div className="h-full bg-emerald-500" style={{ width: `${analysesPercent}%` }} />
             </div>
+            <p className="text-[11px] text-slate-400">Used: {quota.analysesUsed} this week</p>
+          </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Used this week: <strong className="text-slate-200">{quota.analysesUsed}</strong></span>
-              <span>Remaining: <strong className="text-slate-200">{quota.analysesRemaining} analyses left</strong></span>
+          <div className="p-4 rounded-2xl bg-space-850/90 border border-blue-500/20 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-white uppercase">Cover Letters</h3>
+              <span className="px-2 py-0.5 rounded text-xs font-bold bg-space-900 text-blue-300">
+                {quota.coverLettersRemaining ?? 10}/{quota.coverLettersLimit ?? 10} left
+              </span>
             </div>
+            <div className="w-full h-2 rounded-full bg-space-950 overflow-hidden">
+              <div className="h-full bg-blue-400" style={{ width: `${coverPercent}%` }} />
+            </div>
+            <p className="text-[11px] text-slate-400">Used: {quota.coverLettersUsed || 0} this week</p>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-        {/* Personal Account Information */}
-        <div className="glass-panel p-6 rounded-2xl space-y-4">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <User className="w-4 h-4 text-electric-400" />
-            <span>Personal Details</span>
-          </h2>
+      {/* Editable Profile & Preferences + Account Details */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <form onSubmit={handleSaveProfile} className="glass-panel p-6 rounded-2xl space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-electric-400" />
+              <span>Profile & Search Preferences</span>
+            </h2>
+            <span className="text-[11px] text-slate-400 flex items-center gap-1">
+              <Calendar className="w-3 h-3 text-electric-400" />
+              {memberSince}
+            </span>
+          </div>
+
+          {profileMsg && (
+            <div className="p-2.5 rounded-lg bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs">
+              {profileMsg}
+            </div>
+          )}
 
           <div className="space-y-3 text-xs">
-            <div className="p-3.5 rounded-xl bg-space-850/90 border border-blue-500/20">
-              <span className="text-[11px] text-slate-400 block mb-0.5">Full Name</span>
-              <strong className="text-sm text-white font-semibold break-words">
-                {user?.name || 'Candidate'}
-              </strong>
+            <div>
+              <label className="block text-slate-400 mb-1">Full Name</label>
+              <input
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg glass-input text-xs"
+              />
             </div>
-
-            <div className="p-3.5 rounded-xl bg-space-850/90 border border-blue-500/20">
-              <span className="text-[11px] text-slate-400 block mb-0.5">Registered Email</span>
-              <span className="text-sm text-slate-200 break-all">{user?.email || 'N/A'}</span>
+            <div>
+              <label className="block text-slate-400 mb-1">Professional Headline</label>
+              <input
+                type="text"
+                value={headline}
+                onChange={(e) => setHeadline(e.target.value)}
+                placeholder="e.g. Full Stack Software Engineer"
+                className="w-full px-3 py-2 rounded-lg glass-input text-xs"
+              />
             </div>
-
-            <div className="p-3.5 rounded-xl bg-space-850/90 border border-blue-500/20 flex items-center justify-between gap-2">
-              <div>
-                <span className="text-[11px] text-slate-400 block mb-0.5">Membership Status</span>
-                <span className="text-sm font-semibold text-white flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-electric-400" />
-                  <span>{memberSince}</span>
-                </span>
-              </div>
-              <span className="px-2.5 py-1 rounded-lg bg-electric-950 text-electric-400 border border-electric-500/30 font-semibold text-[11px]">
-                Active Plan (10/wk)
-              </span>
+            <div>
+              <label className="block text-slate-400 mb-1">Preferred Location / Timezone</label>
+              <input
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="e.g. Remote / Lahore / London"
+                className="w-full px-3 py-2 rounded-lg glass-input text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-400 mb-1">Target Job Roles (comma separated)</label>
+              <input
+                type="text"
+                value={targetRolesInput}
+                onChange={(e) => setTargetRolesInput(e.target.value)}
+                placeholder="React Developer, Backend Engineer"
+                className="w-full px-3 py-2 rounded-lg glass-input text-xs"
+              />
             </div>
           </div>
-        </div>
 
-        {/* Quick Career Workspace Actions */}
+          <button
+            type="submit"
+            disabled={savingProfile}
+            className="w-full py-2.5 rounded-xl text-xs font-bold text-white btn-3d flex items-center justify-center gap-1.5"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{savingProfile ? 'Saving...' : 'Save Profile & Preferences'}</span>
+          </button>
+        </form>
+
+        {/* Privacy Controls, Export & Account Deletion */}
         <div className="glass-panel p-6 rounded-2xl flex flex-col justify-between space-y-5">
           <div className="space-y-4">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-electric-400" />
-              <span>Career Workspace</span>
+              <Lock className="w-4 h-4 text-electric-400" />
+              <span>Data Ownership & Privacy</span>
             </h2>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Jump directly to your resume builder or run an instant ATS rubric analysis against a new job description.
+              Download a full JSON archive of your saved resumes, cover letters, ATS reports, job matches, and applications anytime, or permanently delete your account.
             </p>
 
-            <div className="space-y-3 pt-1">
-              <Link
-                to="/builder"
-                className="p-3.5 rounded-xl bg-space-850/90 hover:bg-space-800 border border-blue-500/20 hover:border-electric-500/40 flex items-center justify-between transition-all group"
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={handleExportData}
+                className="w-full p-3.5 rounded-xl bg-space-850 hover:bg-space-800 border border-blue-500/25 flex items-center justify-between text-xs font-semibold text-white transition-all"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-electric-600/20 border border-electric-500/30 flex items-center justify-center">
-                    <PenTool className="w-4 h-4 text-electric-400" />
-                  </div>
-                  <div>
-                    <strong className="text-xs font-bold text-white block">Resume Builder Studio</strong>
-                    <span className="text-[11px] text-slate-400">
-                      {quota.resumesRemaining} of {quota.resumesLimit} weekly builds left
-                    </span>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
-              </Link>
+                <span className="flex items-center gap-2">
+                  <Download className="w-4 h-4 text-electric-400" />
+                  <span>Export All Workspace Data (JSON)</span>
+                </span>
+                <ArrowRight className="w-4 h-4 text-slate-400" />
+              </button>
 
               <Link
-                to="/analyzer"
-                className="p-3.5 rounded-xl bg-space-850/90 hover:bg-space-800 border border-blue-500/20 hover:border-electric-500/40 flex items-center justify-between transition-all group"
+                to="/pricing"
+                className="w-full p-3.5 rounded-xl bg-space-850 hover:bg-space-800 border border-blue-500/25 flex items-center justify-between text-xs font-semibold text-white transition-all"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center">
-                    <FileSearch className="w-4 h-4 text-emerald-400" />
-                  </div>
-                  <div>
-                    <strong className="text-xs font-bold text-white block">AI Resume Analyzer</strong>
-                    <span className="text-[11px] text-slate-400">
-                      {quota.analysesRemaining} of {quota.analysesLimit} weekly analyses left
-                    </span>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                <span className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-electric-400" />
+                  <span>Current Plan: <span className="uppercase text-electric-400">{user?.planSlug || 'free'}</span></span>
+                </span>
+                <ArrowRight className="w-4 h-4 text-slate-400" />
               </Link>
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-space-900/80 border border-blue-500/15 flex items-center justify-between text-xs">
-            <span className="text-slate-400 flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Session encrypted & protected</span>
-            </span>
-            <Link to="/resumes" className="text-electric-400 hover:text-white font-semibold">
-              Manage Resumes
-            </Link>
-          </div>
+          <button
+            type="button"
+            onClick={() => setDeleteConfirmOpen(true)}
+            className="w-full py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-950/40 hover:bg-rose-950/70 border border-rose-500/30 flex items-center justify-center gap-1.5"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete Account & All Data</span>
+          </button>
         </div>
       </div>
 
-      {/* Data Privacy & Protection Guarantees */}
-      <div className="glass-panel p-6 rounded-2xl space-y-4">
-        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-          <Lock className="w-4 h-4 text-electric-400" />
-          <span>Your Privacy & Data Guarantees</span>
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-400">
-          <div className="p-4 rounded-xl bg-space-850/80 border border-blue-500/20">
-            <strong className="block text-slate-200 mb-1">In-Browser Document Parsing</strong>
-            <p className="leading-relaxed">
-              Your PDF and Word documents are converted to text directly on your device. Raw files are never uploaded or stored.
+      {deleteConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-space-950/85 backdrop-blur-md">
+          <form onSubmit={handleDeleteAccount} className="glass-panel w-full max-w-md rounded-2xl p-6 space-y-4 border border-rose-500/35">
+            <h3 className="text-base font-bold text-white">Confirm Permanent Account Deletion</h3>
+            <p className="text-xs text-slate-300">
+              This will permanently remove your account, saved resumes, cover letters, applications, and ATS history. Enter your password to confirm.
             </p>
-          </div>
-          <div className="p-4 rounded-xl bg-space-850/80 border border-blue-500/20">
-            <strong className="block text-slate-200 mb-1">Private Workspace</strong>
-            <p className="leading-relaxed">
-              Your saved resumes and ATS evaluation reports are isolated to your personal account and can be deleted anytime.
-            </p>
-          </div>
-          <div className="p-4 rounded-xl bg-space-850/80 border border-blue-500/20">
-            <strong className="block text-slate-200 mb-1">Authentic AI Coaching</strong>
-            <p className="leading-relaxed">
-              AI suggestions enhance your real achievements with stronger verbs without fabricating credentials.
-            </p>
-          </div>
+            {deleteError && <p className="text-xs text-rose-400">{deleteError}</p>}
+            <input
+              type="password"
+              required
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              placeholder="Enter account password"
+              className="w-full px-3 py-2 rounded-lg glass-input text-xs"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmOpen(false)}
+                className="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-space-850 text-slate-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white"
+              >
+                Permanently Delete
+              </button>
+            </div>
+          </form>
         </div>
-      </div>
+      )}
     </div>
   );
 }

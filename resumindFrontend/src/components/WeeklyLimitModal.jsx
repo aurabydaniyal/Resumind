@@ -18,6 +18,34 @@ export function formatRemainingTime(targetMs) {
   return { days, hours, minutes, seconds, expired: false };
 }
 
+const COPY_MAP = {
+  resume: {
+    title: 'Weekly Resume Creation Limit Reached',
+    subtitle:
+      'You have built all new resumes included in your weekly allocation. You can still edit and export your existing saved resumes anytime, or come back when your weekly limit resets.'
+  },
+  analysis: {
+    title: 'Weekly ATS Analysis Limit Reached',
+    subtitle:
+      'You have completed all AI resume evaluations included in your weekly plan. Please come back once your weekly limit resets below.'
+  },
+  coverLetter: {
+    title: 'Weekly Cover Letter Limit Reached',
+    subtitle:
+      'You have generated all AI cover letters included in your weekly allocation. You can still edit and export saved cover letters anytime.'
+  },
+  jobSearch: {
+    title: 'Weekly Job Search Quota Reached',
+    subtitle:
+      'You have reached your weekly job discovery limit. Your saved jobs and application pipeline remain fully accessible.'
+  },
+  email: {
+    title: 'Weekly AI Email Draft Limit Reached',
+    subtitle:
+      'You have reached your weekly AI email generation quota. You can still edit or send existing drafts anytime.'
+  }
+};
+
 export default function WeeklyLimitModal({ open, onClose, limitType = 'resume', quota }) {
   const fallbackTargetRef = useRef(Date.now() + ONE_WEEK_MS);
 
@@ -56,14 +84,7 @@ export default function WeeklyLimitModal({ open, onClose, limitType = 'resume', 
 
   if (!open || typeof document === 'undefined') return null;
 
-  const isResume = limitType === 'resume';
-  const title = isResume
-    ? 'Weekly Resume Creation Limit Reached'
-    : 'Weekly ATS Analysis Limit Reached';
-
-  const subtitle = isResume
-    ? 'You have built 10 out of 10 new resumes included in your weekly allocation. You can still edit and export your existing saved resumes anytime, or come back when your weekly limit resets.'
-    : 'You have completed 10 out of 10 AI resume evaluations for this week. Please come back once your weekly limit resets below.';
+  const copy = COPY_MAP[limitType] || COPY_MAP.resume;
 
   const resetDateDisplay = quota?.resetAt
     ? new Date(quota.resetAt).toLocaleString()
@@ -90,10 +111,10 @@ export default function WeeklyLimitModal({ open, onClose, limitType = 'resume', 
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-950/80 border border-amber-500/30 text-amber-300 text-[11px] font-semibold">
             <ShieldAlert className="w-3 h-3" />
-            <span>Weekly Fair-Use Protection (10 / Week)</span>
+            <span>Weekly Quota Reached</span>
           </div>
-          <h3 className="text-xl font-extrabold text-white tracking-tight">{title}</h3>
-          <p className="text-xs text-slate-300 leading-relaxed">{subtitle}</p>
+          <h3 className="text-xl font-extrabold text-white tracking-tight">{copy.title}</h3>
+          <p className="text-xs text-slate-300 leading-relaxed">{copy.subtitle}</p>
         </div>
 
         {/* Live Countdown Timer Boxes */}
@@ -106,33 +127,25 @@ export default function WeeklyLimitModal({ open, onClose, limitType = 'resume', 
               <strong className="text-xl sm:text-2xl font-black font-mono text-white block leading-none">
                 {String(countdown.days).padStart(2, '0')}
               </strong>
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 mt-1 block">
-                Days
-              </span>
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 mt-1 block">Days</span>
             </div>
             <div className="p-2.5 rounded-xl bg-space-850 border border-blue-500/20">
               <strong className="text-xl sm:text-2xl font-black font-mono text-white block leading-none">
                 {String(countdown.hours).padStart(2, '0')}
               </strong>
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 mt-1 block">
-                Hours
-              </span>
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 mt-1 block">Hours</span>
             </div>
             <div className="p-2.5 rounded-xl bg-space-850 border border-blue-500/20">
               <strong className="text-xl sm:text-2xl font-black font-mono text-white block leading-none">
                 {String(countdown.minutes).padStart(2, '0')}
               </strong>
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 mt-1 block">
-                Mins
-              </span>
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 mt-1 block">Mins</span>
             </div>
             <div className="p-2.5 rounded-xl bg-space-850 border border-blue-500/20">
               <strong className="text-xl sm:text-2xl font-black font-mono text-electric-400 block leading-none">
                 {String(countdown.seconds).padStart(2, '0')}
               </strong>
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 mt-1 block">
-                Secs
-              </span>
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 mt-1 block">Secs</span>
             </div>
           </div>
           <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1.5 pt-1">
@@ -143,11 +156,11 @@ export default function WeeklyLimitModal({ open, onClose, limitType = 'resume', 
 
         <div className="flex flex-col sm:flex-row items-center gap-2.5">
           <Link
-            to="/account"
+            to="/pricing"
             onClick={onClose}
             className="w-full sm:w-1/2 py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-200 bg-space-850 hover:bg-space-800 border border-blue-500/25 transition-all"
           >
-            View Quota Info
+            View Plans & Quotas
           </Link>
           <button
             type="button"

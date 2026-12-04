@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
-// Pages
+// Existing Pages
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -16,7 +16,16 @@ import SavedResumesPage from './pages/SavedResumesPage';
 import SavedAnalysesPage from './pages/SavedAnalysesPage';
 import AccountPage from './pages/AccountPage';
 
-// Protected Route Wrapper (Restricted to Logged-in Users)
+// New SaaS & Cover Letter Studio Pages
+import CoverLetterPage from './pages/CoverLetterPage';
+import JobsPage from './pages/JobsPage';
+import ApplicationsPage from './pages/ApplicationsPage';
+import RecruitersPage from './pages/RecruitersPage';
+import EmailAssistantPage from './pages/EmailAssistantPage';
+import PricingPage from './pages/PricingPage';
+import { PrivacyPage, TermsPage } from './pages/LegalPage';
+import AdminPage from './pages/AdminPage';
+
 function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
@@ -33,7 +42,6 @@ function ProtectedRoute({ children }) {
   }
 
   if (!isAuthenticated) {
-    // Redirect to register if they tried to access a protected feature without account
     return <Navigate to="/register" state={{ from: location }} replace />;
   }
 
@@ -52,74 +60,26 @@ export default function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/pricing" element={<PricingPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/terms" element={<TermsPage />} />
 
-              {/* Protected Routes - Only Logged In Users Can Use Features */}
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <DashboardPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/analyzer"
-                element={
-                  <ProtectedRoute>
-                    <AnalyzerPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/analyzer/results"
-                element={
-                  <ProtectedRoute>
-                    <AnalysisResultsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/builder"
-                element={
-                  <ProtectedRoute>
-                    <BuilderPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/resumes"
-                element={
-                  <ProtectedRoute>
-                    <SavedResumesPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/analyses"
-                element={
-                  <ProtectedRoute>
-                    <SavedAnalysesPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/analyses/:id"
-                element={
-                  <ProtectedRoute>
-                    <AnalysisResultsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/account"
-                element={
-                  <ProtectedRoute>
-                    <AccountPage />
-                  </ProtectedRoute>
-                }
-              />
+              {/* Protected Routes */}
+              <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/analyzer" element={<ProtectedRoute><AnalyzerPage /></ProtectedRoute>} />
+              <Route path="/analyzer/results" element={<ProtectedRoute><AnalysisResultsPage /></ProtectedRoute>} />
+              <Route path="/builder" element={<ProtectedRoute><BuilderPage /></ProtectedRoute>} />
+              <Route path="/cover-letter" element={<ProtectedRoute><CoverLetterPage /></ProtectedRoute>} />
+              <Route path="/jobs" element={<ProtectedRoute><JobsPage /></ProtectedRoute>} />
+              <Route path="/applications" element={<ProtectedRoute><ApplicationsPage /></ProtectedRoute>} />
+              <Route path="/recruiters" element={<ProtectedRoute><RecruitersPage /></ProtectedRoute>} />
+              <Route path="/emails" element={<ProtectedRoute><EmailAssistantPage /></ProtectedRoute>} />
+              <Route path="/resumes" element={<ProtectedRoute><SavedResumesPage /></ProtectedRoute>} />
+              <Route path="/analyses" element={<ProtectedRoute><SavedAnalysesPage /></ProtectedRoute>} />
+              <Route path="/analyses/:id" element={<ProtectedRoute><AnalysisResultsPage /></ProtectedRoute>} />
+              <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
 
-              {/* Catch-all redirect */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>

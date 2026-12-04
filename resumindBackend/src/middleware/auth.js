@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { config } = require('../config/env');
+const { connectDB } = require('../config/db');
 const User = require('../models/User');
 
 async function requireAuth(req, res, next) {
@@ -43,8 +44,40 @@ async function requireAuth(req, res, next) {
       });
     }
 
-    // Attach user payload
-    req.user = { id: decoded.id };
+    req.user = { id: decoded.id, role: decoded.role || 'user' };
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function requireAdmin(req, res, next) {
+  try {
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({
+        success: false,
+        error: 'Authentication required.'
+      });
+    }
+
+    await connectDB();
+    const user = await User.findById(req.user.id).select('role accountStatus email');
+    if (!user || user.accountStatus === 'suspended') {
+      return res.status(403).json({
+        success: false,
+        error: 'Account access restricted.'
+      });
+    }
+
+    const isEnvAdmin = user.email && config.ADMIN_EMAILS.includes(user.email.toLowerCase());
+    if (user.role !== 'admin' && !isEnvAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: 'Administrator privileges required.'
+      });
+    }
+
+    req.adminUser = user;
     next();
   } catch (error) {
     next(error);
@@ -62,7 +95,7 @@ function optionalAuth(req, res, next) {
       try {
         const decoded = jwt.verify(token, config.JWT_SECRET);
         if (decoded && decoded.id) {
-          req.user = { id: decoded.id };
+          req.user = { id: decoded.id, role: decoded.role || 'user' };
         }
       } catch (err) {
         // Silently ignore expired/invalid optional token
@@ -74,4 +107,4 @@ function optionalAuth(req, res, next) {
   }
 }
 
-module.exports = { requireAuth, optionalAuth };
+module.exports = { requireAuth, requireAdmin, optionalAuth };

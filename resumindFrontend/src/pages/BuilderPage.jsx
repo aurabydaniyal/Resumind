@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { extractTextFromFile } from '../services/documentParser';
 import { downloadResumePdf } from '../components/pdf/ResumePdfDocument';
+import { downloadResumeDocx } from '../services/docxExporter';
 import ClassicTemplate from '../components/templates/ClassicTemplate';
 import ModernTemplate from '../components/templates/ModernTemplate';
 import MinimalTemplate from '../components/templates/MinimalTemplate';
@@ -93,6 +95,8 @@ export default function BuilderPage() {
   const [previewMode, setPreviewMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [downloadingDocx, setDownloadingDocx] = useState(false);
+  const [importingFile, setImportingFile] = useState(false);
   const [loadingResume, setLoadingResume] = useState(Boolean(resumeId));
   const [saveMessage, setSaveMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -386,6 +390,53 @@ export default function BuilderPage() {
     }
   };
 
+  const handleDownloadDocx = async () => {
+    try {
+      setDownloadingDocx(true);
+      await downloadResumeDocx(resume);
+    } catch (err) {
+      alert(`DOCX generation failed: ${err.message}`);
+    } finally {
+      setDownloadingDocx(false);
+    }
+  };
+
+  const handleImportResumeFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErrorMessage('');
+    setSaveMessage('');
+    setImportingFile(true);
+    try {
+      const text = await extractTextFromFile(file);
+      if (!text || text.trim().length < 30) {
+        throw new Error('Could not extract sufficient text from this file.');
+      }
+      const res = await api.parseResume({ resumeText: text });
+      if (res?.data?.parsedResume) {
+        const parsed = res.data.parsedResume;
+        setResume((prev) => ({
+          ...prev,
+          title: parsed.title || prev.title,
+          targetRole: parsed.targetRole || prev.targetRole,
+          personalInfo: { ...prev.personalInfo, ...(parsed.personalInfo || {}) },
+          summary: parsed.summary || prev.summary,
+          skills: parsed.skills?.length ? parsed.skills : prev.skills,
+          experience: parsed.experience?.length ? parsed.experience : prev.experience,
+          education: parsed.education?.length ? parsed.education : prev.education,
+          projects: parsed.projects?.length ? parsed.projects : prev.projects,
+          certifications: parsed.certifications?.length ? parsed.certifications : prev.certifications
+        }));
+        setSaveMessage('Resume imported into builder! Review sections below and save when ready.');
+      }
+    } catch (err) {
+      setErrorMessage(err.message || 'Could not import resume file.');
+    } finally {
+      setImportingFile(false);
+      e.target.value = '';
+    }
+  };
+
   const handleRunAiImprovement = async () => {
     setAiLoading(true);
     setErrorMessage('');
@@ -507,7 +558,28 @@ export default function BuilderPage() {
         </div>
 
         {/* Row 2: All Action Buttons + Color Popup Button aligned on one line with identical height */}
-        <div className="grid grid-cols-5 lg:flex lg:items-center lg:justify-end gap-1.5 sm:gap-2 pt-2 border-t border-blue-500/15">
+        <div className="grid grid-cols-6 lg:flex lg:items-center lg:justify-end gap-1.5 sm:gap-2 pt-2 border-t border-blue-500/15">
+          {/* Import PDF/DOCX into Builder */}
+          <label
+            htmlFor="builder-import-file"
+            className="h-9 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-200 bg-space-850 hover:bg-space-800 border border-blue-500/25 flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
+            title="Upload PDF/DOCX to auto-fill builder fields"
+          >
+            {importingFile ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-electric-400 shrink-0" />
+            ) : (
+              <Plus className="w-3.5 h-3.5 text-electric-400 shrink-0" />
+            )}
+            <span className="hidden sm:inline">{importingFile ? 'Parsing...' : 'Import'}</span>
+            <input
+              id="builder-import-file"
+              type="file"
+              accept=".pdf,.docx,.txt"
+              onChange={handleImportResumeFile}
+              className="hidden"
+            />
+          </label>
+
           {/* Mobile Preview Toggle */}
           <button
             type="button"
@@ -519,7 +591,7 @@ export default function BuilderPage() {
             ) : (
               <Eye className="w-3.5 h-3.5 text-electric-400 shrink-0" />
             )}
-            <span>{previewMode ? 'Edit' : 'Preview'}</span>
+            <span className="hidden sm:inline">{previewMode ? 'Edit' : 'Preview'}</span>
           </button>
 
           {/* Popup Color Picker Button */}
@@ -552,7 +624,19 @@ export default function BuilderPage() {
             ) : (
               <Save className="w-3.5 h-3.5 shrink-0" />
             )}
-            <span>{saving ? '...' : 'Save'}</span>
+            <span className="hidden sm:inline">{saving ? '...' : 'Save'}</span>
+          </button>
+
+          {/* DOCX Export Button (Desktop + Mobile accessible) */}
+          <button
+            type="button"
+            onClick={handleDownloadDocx}
+            disabled={downloadingDocx}
+            className="hidden lg:flex h-9 px-3 rounded-xl text-xs font-semibold text-slate-200 bg-space-850 hover:bg-space-800 border border-blue-500/25 items-center justify-center gap-1 whitespace-nowrap"
+            title="Export Word DOCX"
+          >
+            {downloadingDocx ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5 text-electric-400" />}
+            <span>DOCX</span>
           </button>
 
           {/* PDF Export Button */}
@@ -1188,9 +1272,20 @@ export default function BuilderPage() {
                 <Eye className="w-3.5 h-3.5 text-electric-400" />
                 <span>A4 Paper Live Preview</span>
               </span>
-              <span className="capitalize font-medium text-electric-400 bg-space-900 px-2.5 py-0.5 rounded border border-blue-500/20">
-                {resume.selectedTemplate} Template
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadDocx}
+                  disabled={downloadingDocx}
+                  className="lg:hidden px-2.5 py-1 rounded bg-space-900 text-electric-400 border border-blue-500/20 font-semibold flex items-center gap-1"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>DOCX</span>
+                </button>
+                <span className="capitalize font-medium text-electric-400 bg-space-900 px-2.5 py-0.5 rounded border border-blue-500/20">
+                  {resume.selectedTemplate} Template
+                </span>
+              </div>
             </div>
 
             <A4ResumeViewport>{renderTemplatePreview()}</A4ResumeViewport>
