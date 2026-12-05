@@ -127,11 +127,11 @@ export default function LandingPage() {
           </div>
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-electric-400" />
-            <span>Live Multi-Provider Job Search</span>
+            <span>Live Global Job Discovery</span>
           </div>
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-electric-400" />
-            <span>Vector PDF & Word DOCX Export</span>
+            <span>Print-Ready PDF & Word Export</span>
           </div>
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-electric-400" />
@@ -152,14 +152,14 @@ export default function LandingPage() {
             {
               icon: FileSearch,
               title: 'Module 1 — ATS Resume Analyzer',
-              desc: '100-point rubric evaluation across 6 categories, client-side PDF/DOCX parsing, keyword gaps, and before/after bullet rewrites.',
+              desc: '100-point scoring evaluation across 6 categories, private in-browser PDF/DOCX reading, keyword gaps, and before/after bullet rewrites.',
               to: '/analyzer',
               cta: 'Test Your Resume'
             },
             {
               icon: PenTool,
               title: 'Module 2 — 5-Template Resume Builder',
-              desc: 'Build from scratch or AI-import your existing PDF/DOCX. Customize accent colors and export genuine vector PDF or Word DOCX files.',
+              desc: 'Build from scratch or AI-import your existing PDF/DOCX. Customize accent colors and export crisp print-ready PDF or Word DOCX files.',
               to: '/builder',
               cta: 'Launch Builder'
             },
@@ -173,7 +173,7 @@ export default function LandingPage() {
             {
               icon: Briefcase,
               title: 'Module 4 — Live Job Discovery & Match',
-              desc: 'Search live openings from Himalayas, RemoteOK, Jobicy, Arbeitnow, Greenhouse, Lever & Ashby with weighted match scores and tailored resumes.',
+              desc: 'Discover live remote, hybrid, and on-site openings worldwide with explainable AI match scores and tailored resumes.',
               to: '/jobs',
               cta: 'Find Live Jobs'
             }

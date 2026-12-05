@@ -558,7 +558,7 @@ export default function CoverLetterPage() {
                       ? `${uploadedFile.name} (${extractedResumeText.length} chars ready)`
                       : 'Tap to upload PDF, DOCX, or TXT Resume'}
                   </p>
-                  <p className="text-[11px] text-slate-400">Extracted privately client-side • Max 10MB</p>
+                  <p className="text-[11px] text-slate-400">Processed privately in your browser • Max 10MB</p>
                 </div>
                 <input
                   id="cover-resume-upload"

@@ -30,7 +30,6 @@ export function AuthProvider({ children }) {
           logout();
         }
       } catch (err) {
-        console.warn('Session verification notice:', err.message);
         if (err.status === 401) {
           logout();
         }

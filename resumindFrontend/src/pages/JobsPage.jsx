@@ -23,7 +23,6 @@ import {
   AlertCircle,
   CheckCircle2,
   XCircle,
-  Building2,
   Download
 } from 'lucide-react';
 
@@ -58,16 +57,13 @@ export default function JobsPage() {
   const { user, updateQuota, refreshUser } = useAuth();
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState('discover'); // 'discover' | 'saved' | 'boards'
+  const [tab, setTab] = useState('discover'); // 'discover' | 'saved'
   const [query, setQuery] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
   const [workplaceType, setWorkplaceType] = useState('all');
-  const [providerFilter, setProviderFilter] = useState('all');
 
   const [jobs, setJobs] = useState([]);
   const [savedJobs, setSavedJobs] = useState([]);
-  const [providerStatuses, setProviderStatuses] = useState([]);
-  const [boards, setBoards] = useState([]);
   const [resumes, setResumes] = useState([]);
 
   const [searching, setSearching] = useState(false);
@@ -91,11 +87,6 @@ export default function JobsPage() {
   const [importDesc, setImportDesc] = useState('');
   const [importing, setImporting] = useState(false);
 
-  // Add Board Form
-  const [boardCompany, setBoardCompany] = useState('');
-  const [boardProvider, setBoardProvider] = useState('greenhouse');
-  const [boardId, setBoardId] = useState('');
-
   const [limitModalOpen, setLimitModalOpen] = useState(false);
 
   const runLiveJobSearch = useCallback(
@@ -108,13 +99,12 @@ export default function JobsPage() {
             query: query.trim(),
             location: locationFilter.trim(),
             workplaceType,
-            provider: providerFilter,
+            provider: 'all',
             limit: 24
           }
         );
         if (res?.data?.quota) updateQuota(res.data.quota);
         setJobs(res?.data?.jobs || []);
-        setProviderStatuses(res?.data?.providerStatuses || []);
       } catch (err) {
         if (err.code === 'WEEKLY_LIMIT_REACHED' || err.status === 429) {
           setLimitModalOpen(true);
@@ -125,27 +115,22 @@ export default function JobsPage() {
         setSearching(false);
       }
     },
-    [query, locationFilter, workplaceType, providerFilter, updateQuota]
+    [query, locationFilter, workplaceType, updateQuota]
   );
 
-  // Load saved resumes, saved jobs, company boards, and immediately fetch real live jobs from internet APIs
+  // Load saved resumes, saved jobs, and immediately fetch live jobs
   useEffect(() => {
     refreshUser();
-    Promise.allSettled([api.listResumes(), api.listSavedJobs(), api.listCompanyBoards()]).then(
-      ([resRes, savedRes, boardsRes]) => {
-        if (resRes.status === 'fulfilled') {
-          const list = resRes.value?.data?.resumes || [];
-          setResumes(list);
-          if (list.length > 0) setSelectedResumeId(list[0]._id);
-        }
-        if (savedRes.status === 'fulfilled') {
-          setSavedJobs(savedRes.value?.data?.jobs || []);
-        }
-        if (boardsRes.status === 'fulfilled') {
-          setBoards(boardsRes.value?.data?.boards || []);
-        }
+    Promise.allSettled([api.listResumes(), api.listSavedJobs()]).then(([resRes, savedRes]) => {
+      if (resRes.status === 'fulfilled') {
+        const list = resRes.value?.data?.resumes || [];
+        setResumes(list);
+        if (list.length > 0) setSelectedResumeId(list[0]._id);
       }
-    );
+      if (savedRes.status === 'fulfilled') {
+        setSavedJobs(savedRes.value?.data?.jobs || []);
+      }
+    });
     runLiveJobSearch({ query: '', location: '', workplaceType: 'all', provider: 'all', limit: 24 });
   }, [refreshUser]);
 
@@ -267,25 +252,6 @@ export default function JobsPage() {
     }
   };
 
-  const handleAddBoard = async (e) => {
-    e.preventDefault();
-    try {
-      const res = await api.addCompanyBoard({
-        companyName: boardCompany.trim(),
-        provider: boardProvider,
-        boardIdentifier: boardId.trim()
-      });
-      if (res?.data?.board) {
-        setBoards((prev) => [res.data.board, ...prev]);
-        setBoardCompany('');
-        setBoardId('');
-        setNotice('Company ATS board added! Refresh jobs to sync live openings.');
-      }
-    } catch (err) {
-      setError(err.message || 'Could not add board.');
-    }
-  };
-
   const displayedJobs = tab === 'saved' ? savedJobs : jobs;
 
   return (
@@ -304,7 +270,7 @@ export default function JobsPage() {
             Live Job Discovery & AI Match
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Real live jobs fetched directly from Himalayas, RemoteOK, Jobicy, Arbeitnow, Greenhouse, Lever & Ashby.
+            Discover live remote, hybrid, and on-site job openings with explainable AI match scoring and tailored resumes.
           </p>
         </div>
 
@@ -331,9 +297,8 @@ export default function JobsPage() {
       {/* Navigation Tabs */}
       <div className="flex items-center gap-1.5 p-1 rounded-xl bg-space-900 border border-blue-500/20 w-full sm:w-fit text-xs font-semibold overflow-x-auto no-scrollbar">
         {[
-          { id: 'discover', label: 'Live Internet Jobs' },
-          { id: 'saved', label: `Saved Jobs (${savedJobs.length})` },
-          { id: 'boards', label: `Company ATS Boards (${boards.length})` }
+          { id: 'discover', label: 'Live Jobs' },
+          { id: 'saved', label: `Saved Jobs (${savedJobs.length})` }
         ].map((item) => (
           <button
             key={item.id}
@@ -361,138 +326,53 @@ export default function JobsPage() {
         </div>
       )}
 
-      {tab === 'boards' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <form onSubmit={handleAddBoard} className="glass-panel p-5 rounded-2xl space-y-3 h-fit">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-electric-400" />
-              <span>Add Company ATS Board</span>
-            </h3>
-            <p className="text-[11px] text-slate-400">
-              Register public Greenhouse, Lever, or Ashby company slugs directly.
-            </p>
-            <input
-              type="text"
-              required
-              value={boardCompany}
-              onChange={(e) => setBoardCompany(e.target.value)}
-              placeholder="Company Name (e.g. Stripe)"
-              className="w-full px-3 py-2 rounded-lg glass-input text-xs"
-            />
-            <select
-              value={boardProvider}
-              onChange={(e) => setBoardProvider(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg glass-input text-xs"
-            >
-              <option value="greenhouse">Greenhouse</option>
-              <option value="lever">Lever</option>
-              <option value="ashby">Ashby</option>
-            </select>
-            <input
-              type="text"
-              required
-              value={boardId}
-              onChange={(e) => setBoardId(e.target.value)}
-              placeholder="Board Slug (e.g. stripe)"
-              className="w-full px-3 py-2 rounded-lg glass-input text-xs"
-            />
-            <button type="submit" className="w-full py-2.5 rounded-xl text-xs font-bold text-white btn-3d">
-              Add Public ATS Board
-            </button>
+      <>
+        {tab === 'discover' && (
+          <form onSubmit={handleSearch} className="glass-panel p-4 sm:p-5 rounded-2xl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="lg:col-span-2 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Role, skill or keyword (e.g. React, Python, Engineer)"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl glass-input text-xs"
+                />
+              </div>
+              <div className="relative">
+                <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={locationFilter}
+                  onChange={(e) => setLocationFilter(e.target.value)}
+                  placeholder="Location / Country"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl glass-input text-xs"
+                />
+              </div>
+              <select
+                value={workplaceType}
+                onChange={(e) => setWorkplaceType(e.target.value)}
+                className="px-3 py-2 rounded-xl glass-input text-xs"
+              >
+                <option value="all">All Work Modes</option>
+                <option value="remote">Remote</option>
+                <option value="hybrid">Hybrid</option>
+                <option value="onsite">On-site</option>
+              </select>
+              <button
+                type="submit"
+                disabled={searching}
+                className="py-2 px-4 rounded-xl text-xs font-bold text-white btn-3d flex items-center justify-center gap-2"
+              >
+                {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                <span>{searching ? 'Fetching...' : 'Search Live Jobs'}</span>
+              </button>
+            </div>
           </form>
+        )}
 
-          <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {boards.map((b) => (
-              <div key={b._id} className="glass-card p-4 rounded-xl flex items-center justify-between gap-3">
-                <div>
-                  <h4 className="font-bold text-white text-sm">{b.companyName}</h4>
-                  <p className="text-xs text-electric-400 capitalize">
-                    {b.provider} • <span className="font-mono">{b.boardIdentifier}</span>
-                  </p>
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-500/30">
-                  {b.enabled ? 'Active' : 'Disabled'}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <>
-          {tab === 'discover' && (
-            <form onSubmit={handleSearch} className="glass-panel p-4 sm:p-5 rounded-2xl space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                <div className="lg:col-span-2 relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Role, skill or keyword (e.g. React, Python, Engineer)"
-                    className="w-full pl-9 pr-3 py-2 rounded-xl glass-input text-xs"
-                  />
-                </div>
-                <div className="relative">
-                  <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    value={locationFilter}
-                    onChange={(e) => setLocationFilter(e.target.value)}
-                    placeholder="Location / Country"
-                    className="w-full pl-9 pr-3 py-2 rounded-xl glass-input text-xs"
-                  />
-                </div>
-                <select
-                  value={workplaceType}
-                  onChange={(e) => setWorkplaceType(e.target.value)}
-                  className="px-3 py-2 rounded-xl glass-input text-xs"
-                >
-                  <option value="all">All Work Modes</option>
-                  <option value="remote">Remote</option>
-                  <option value="hybrid">Hybrid</option>
-                  <option value="onsite">On-site</option>
-                </select>
-                <button
-                  type="submit"
-                  disabled={searching}
-                  className="py-2 px-4 rounded-xl text-xs font-bold text-white btn-3d flex items-center justify-center gap-2"
-                >
-                  {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                  <span>{searching ? 'Fetching...' : 'Search Live Jobs'}</span>
-                </button>
-              </div>
-
-              {providerStatuses.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-blue-500/15 text-[11px]">
-                  <span className="text-slate-400 font-semibold mr-1">Live Sources:</span>
-                  {providerStatuses.map((ps) => (
-                    <button
-                      key={ps.providerId}
-                      type="button"
-                      onClick={() =>
-                        setProviderFilter((prev) => (prev === ps.providerId ? 'all' : ps.providerId))
-                      }
-                      className={`px-2.5 py-1 rounded-full border flex items-center gap-1.5 transition-all ${
-                        providerFilter === ps.providerId
-                          ? 'bg-electric-600 text-white border-electric-400'
-                          : ps.status === 'healthy'
-                          ? 'bg-emerald-950/40 text-emerald-300 border-emerald-500/25'
-                          : ps.status === 'disabled'
-                          ? 'bg-space-900 text-slate-500 border-slate-700'
-                          : 'bg-amber-950/40 text-amber-300 border-amber-500/25'
-                      }`}
-                      title={ps.message || ''}
-                    >
-                      <span className="font-semibold">{ps.displayName}</span>
-                      <span>({ps.count || 0})</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </form>
-          )}
-
-          {searching || loadingSaved ? (
+        {searching || loadingSaved ? (
             <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-3">
               <Loader2 className="w-8 h-8 animate-spin text-electric-500" />
               <p className="text-xs">Fetching live job openings from the internet...</p>
@@ -515,7 +395,6 @@ export default function JobsPage() {
                     setQuery('');
                     setLocationFilter('');
                     setWorkplaceType('all');
-                    setProviderFilter('all');
                     runLiveJobSearch({ query: '', location: '', workplaceType: 'all', provider: 'all', limit: 24 });
                   }}
                   className="px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-3d inline-flex items-center gap-2"
@@ -527,9 +406,7 @@ export default function JobsPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {displayedJobs
-                .filter((j) => providerFilter === 'all' || j.provider === providerFilter)
-                .map((job, idx) => {
+              {displayedJobs.map((job, idx) => {
                   const cleanDesc = toPlainText(job.descriptionText || '');
                   return (
                     <div
@@ -611,7 +488,7 @@ export default function JobsPage() {
 
                       <div className="pt-3 border-t border-space-800 space-y-2.5">
                         <div className="flex items-center justify-between text-[11px] text-slate-400">
-                          <span>{job.attributionText}</span>
+                          <span>{job.employmentType || 'Verified Live Opening'}</span>
                           <a
                             href={job.applicationUrl}
                             target="_blank"
@@ -648,7 +525,6 @@ export default function JobsPage() {
             </div>
           )}
         </>
-      )}
 
       {/* Job Details, Match & Tailored Resume Modal */}
       {activeJob && (

@@ -9,9 +9,9 @@ export const COVER_LETTER_TEMPLATES = [
 ];
 
 export const DEMO_COVER_LETTER_DATA = {
-  title: 'Staff Full Stack Engineer — Vercel',
-  targetRole: 'Senior Full Stack & AI Systems Engineer',
-  companyName: 'Resumind Partner Labs',
+  title: 'Senior Software Engineer — Horizon Labs',
+  targetRole: 'Senior Software Engineer',
+  companyName: 'Horizon Labs',
   hiringManager: 'Sarah Jenkins',
   selectedTemplate: 'modern',
   accentColor: '#2563eb',
@@ -19,34 +19,34 @@ export const DEMO_COVER_LETTER_DATA = {
   date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
   senderInfo: {
     fullName: 'Daniyal',
-    title: 'Senior Full Stack & AI Systems Engineer',
-    email: 'daniyal@resumind.ai',
+    title: 'Senior Full Stack Engineer',
+    email: 'daniyal@example.com',
     phone: '+92 (300) 451-8892',
     location: 'Lahore, Pakistan (Remote)',
-    linkedin: 'linkedin.com/in/daniyal-dev',
+    linkedin: 'linkedin.com/in/m-daniyal',
     website: 'm-daniyal.vercel.app'
   },
   recipientInfo: {
     name: 'Sarah Jenkins',
     title: 'VP of Engineering',
-    company: 'Resumind Partner Labs',
+    company: 'Horizon Labs',
     location: 'San Francisco, CA (Remote)'
   },
-  subjectLine: 'Application for Senior Full Stack & AI Systems Engineer Role',
+  subjectLine: 'Application for Senior Software Engineer Role',
   salutation: 'Dear Sarah Jenkins,',
   openingParagraph:
-    'I am writing to express my strong interest in the Senior Full Stack & AI Systems Engineer position. With 5+ years architecting scalable SaaS web applications using React, Node.js, TypeScript, and LLM orchestration pipelines, I have consistently delivered resilient software that bridges product velocity with measurable engineering reliability.',
+    'I am writing to express my strong interest in the Senior Software Engineer position at Horizon Labs. With 5+ years of experience building scalable cloud web platforms, I have consistently delivered reliable software that drives measurable product growth and engineering velocity.',
   bodyParagraphs: [
-    'In my recent engineering work, I architected low-latency REST APIs serving over 120,000 daily active users while reducing average response latency by 42%. By combining structured Zod output validation with automated retry and fallback mechanisms, our AI evaluation workflows achieved 99.6% uptime in production.',
-    'Beyond core backend systems, I take deep ownership of user-facing design and performance—building accessible, responsive interfaces and selectable-text vector document exporters engineered to delight customers across both desktop and mobile devices.'
+    'In my recent role, I led the architecture of core customer APIs serving over 120,000 daily active users while reducing average response latency by 42% and maintaining 99.6% service availability across peak workloads.',
+    'Beyond backend systems, I care deeply about user experience—partnering closely with product and design teams to ship fast, accessible interfaces across both desktop and mobile platforms.'
   ],
   keyHighlights: [
-    'Architected MERN + Groq LLM evaluation engine achieving 99.6% schema compliance across production workloads.',
-    'Reduced P95 backend API response times by 42% through query indexing, caching, and circuit-breaker isolation.',
-    'Delivered mobile-first responsive workspaces and pixel-accurate vector PDF/DOCX document generation pipelines.'
+    'Led platform reliability initiatives achieving 99.6% uptime across high-traffic customer workflows.',
+    'Reduced P95 service response times by 42% through caching and query optimization.',
+    'Shipped responsive web and document export experiences used by tens of thousands of professionals.'
   ],
   closingParagraph:
-    'I would welcome the opportunity to discuss how my background in distributed SaaS engineering and pragmatic AI systems can contribute to your upcoming roadmap. Thank you for your time and consideration.',
+    'I would welcome the opportunity to discuss how my background in scalable web engineering and product delivery can contribute to Horizon Labs. Thank you for your time and consideration.',
   signOff: 'Warm regards,'
 };
 

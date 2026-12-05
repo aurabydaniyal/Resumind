@@ -25,7 +25,7 @@ export default function PricingPage() {
     setNotice('');
     if (!billingEnabled) {
       setNotice(
-        'Paid upgrades are currently disabled while payment gateway activation is pending. Enjoy full access on Starter Free.'
+        'Paid plans are launching soon. Enjoy full access on Starter Free in the meantime.'
       );
       return;
     }
@@ -128,7 +128,7 @@ export default function PricingPage() {
       <div className="glass-card p-5 rounded-2xl max-w-3xl mx-auto flex items-center gap-3 text-xs text-slate-400">
         <Shield className="w-5 h-5 text-electric-400 shrink-0" />
         <span>
-          Your resumes, cover letters, and application records remain safely preserved in your workspace regardless of plan tier.
+          Your resumes, cover letters, saved jobs, and ATS reports remain safely preserved in your workspace regardless of plan tier.
         </span>
       </div>
     </div>

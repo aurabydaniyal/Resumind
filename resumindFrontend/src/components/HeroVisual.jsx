@@ -166,8 +166,7 @@ export default function HeroVisual() {
         innerGeometry.dispose();
         innerMaterial.dispose();
       };
-    } catch (err) {
-      console.warn('WebGL initialization fallback:', err.message);
+    } catch {
       setWebGlSupported(false);
     }
   }, []);

@@ -17,11 +17,11 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-slate-400 text-xs leading-relaxed max-w-md">
-              Focused AI career platform featuring ATS rubric scoring, 5-template Resume Builder, AI Cover Letter Studio, and live multi-provider job discovery & compatibility matching without fabricating credentials.
+              Focused AI career platform featuring ATS rubric scoring, 5-template Resume Builder, AI Cover Letter Studio, and live global job discovery & compatibility matching without fabricating credentials.
             </p>
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
               <span className="flex items-center gap-1">
-                <Lock className="w-3.5 h-3.5 text-electric-400" /> Client-side parsing
+                <Lock className="w-3.5 h-3.5 text-electric-400" /> Private Processing
               </span>
               <span className="flex items-center gap-1">
                 <Shield className="w-3.5 h-3.5 text-electric-400" /> Private & Secure

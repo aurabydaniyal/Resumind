@@ -12,7 +12,7 @@ export function PrivacyPage() {
         <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Resumind AI Privacy Commitment</h1>
         <div className="space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
           <p>
-            <strong>In-Browser Document Parsing:</strong> When you upload a PDF, DOCX, or TXT file to Resumind AI for resume analysis, builder import, or cover letter generation, text extraction runs locally inside your browser. Raw files are not uploaded to public directories.
+            <strong>Private Document Processing:</strong> When you upload a PDF, DOCX, or TXT file to Resumind AI for resume analysis, builder import, or cover letter generation, text extraction runs locally inside your browser. Your original files stay private and are never published publicly.
           </p>
           <p>
             <strong>Private User Isolation:</strong> Every saved resume, cover letter, tailored version, and ATS evaluation report is strictly scoped to your authenticated account. Other users cannot view or access your data.
@@ -43,7 +43,7 @@ export function TermsPage() {
             <strong>Authentic Career Representation:</strong> Resumind AI never fabricates employers, degrees, dates, or performance metrics. Users remain responsible for reviewing and confirming the accuracy of generated resumes and cover letters before submission.
           </p>
           <p>
-            <strong>Permitted Job Sources:</strong> Job listings displayed in Job Discovery come from public APIs and company ATS boards with clear source attribution and original application URLs.
+            <strong>Verified Career Sources:</strong> Job listings displayed in Job Discovery link directly to verified external employer and career pages so you can review and apply on the official posting.
           </p>
         </div>
       </div>

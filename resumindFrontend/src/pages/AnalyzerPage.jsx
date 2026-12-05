@@ -219,7 +219,7 @@ export default function AnalyzerPage() {
               {file && (
                 <div className="mt-2 text-[11px] text-emerald-400 flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Text parsed client-side ({resumeText.length} characters)</span>
+                  <span>Resume text extracted privately ({resumeText.length} characters)</span>
                 </div>
               )}
             </div>

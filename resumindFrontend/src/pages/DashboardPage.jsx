@@ -82,8 +82,8 @@ export default function DashboardPage() {
         if (analysesRes.status === 'fulfilled') setAnalyses(analysesRes.value.data?.analyses || []);
         if (lettersRes.status === 'fulfilled') setCoverLetters(lettersRes.value.data?.coverLetters || []);
         if (jobsRes.status === 'fulfilled') setSavedJobs(jobsRes.value.data?.jobs || []);
-      } catch (err) {
-        console.error('Failed to load dashboard data:', err);
+      } catch {
+        // Handled cleanly via empty state UI
       } finally {
         setLoading(false);
       }

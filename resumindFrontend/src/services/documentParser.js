@@ -4,8 +4,8 @@ import mammoth from 'mammoth';
 // Set up pdf.js worker
 try {
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
-} catch (e) {
-  console.warn('PDF.js worker initialization notice:', e);
+} catch {
+  // Fallback handled automatically by pdfjs-dist
 }
 
 /**

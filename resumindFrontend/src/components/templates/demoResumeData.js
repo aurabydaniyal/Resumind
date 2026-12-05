@@ -61,13 +61,13 @@ export const DEMO_RESUME_DATA = {
   ],
   projects: [
     {
-      name: 'Resumind AI Platform',
+      name: 'CloudMetrics Analytics',
       link: 'm-daniyal.vercel.app',
-      description: 'AI-assisted resume analysis platform with client-side text parsing and structured rubric evaluation.',
-      technologies: ['React', 'Node.js', 'Express', 'Mongoose', 'AI Engine'],
+      description: 'Real-time product usage and revenue analytics dashboard built for distributed engineering teams.',
+      technologies: ['React', 'Node.js', 'PostgreSQL', 'TypeScript'],
       bullets: [
-        'Implemented client-side PDF/DOCX tokenization avoiding server storage of raw files.',
-        'Engineered automated rubric scoring with strict schema validation.'
+        'Designed interactive funnel visualization views handling 2M+ monthly product events.',
+        'Built automated anomaly alerts reducing incident detection time from hours to minutes.'
       ]
     }
   ],
