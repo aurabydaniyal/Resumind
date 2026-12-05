@@ -45,6 +45,7 @@ async function request(endpoint, options = {}) {
 
   const headers = {
     'Content-Type': 'application/json',
+    'X-Client-Platform': 'web',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers
   };

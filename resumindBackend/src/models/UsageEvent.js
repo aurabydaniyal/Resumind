@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const UsageEventFirebaseModel = require('./firebase/UsageEventFirebaseModel');
 
 const usageEventSchema = new mongoose.Schema(
   {
@@ -15,4 +17,10 @@ const usageEventSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('UsageEvent', usageEventSchema);
+const MongoUsageEvent = mongoose.model('UsageEvent', usageEventSchema);
+module.exports = createDualModel({
+  mongoModel: MongoUsageEvent,
+  firebaseModel: UsageEventFirebaseModel,
+  objectIdFields: ['userId'],
+  dateFields: ['createdAt', 'updatedAt']
+});

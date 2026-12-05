@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const ProviderConfigFirebaseModel = require('./firebase/ProviderConfigFirebaseModel');
 
 const providerConfigSchema = new mongoose.Schema(
   {
@@ -19,4 +21,10 @@ const providerConfigSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('ProviderConfig', providerConfigSchema);
+const MongoProviderConfig = mongoose.model('ProviderConfig', providerConfigSchema);
+module.exports = createDualModel({
+  mongoModel: MongoProviderConfig,
+  firebaseModel: ProviderConfigFirebaseModel,
+  objectIdFields: [],
+  dateFields: ['lastSuccessfulSyncAt', 'createdAt', 'updatedAt']
+});

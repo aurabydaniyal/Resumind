@@ -41,15 +41,38 @@ const config = {
   // Optional SaaS Billing Config (disabled until provider selected & configured)
   BILLING_PROVIDER: process.env.BILLING_PROVIDER || '',
   BILLING_SECRET_KEY: process.env.BILLING_SECRET_KEY || '',
-  BILLING_WEBHOOK_SECRET: process.env.BILLING_WEBHOOK_SECRET || ''
+  BILLING_WEBHOOK_SECRET: process.env.BILLING_WEBHOOK_SECRET || '',
+
+  // Dual-DB Firebase Cloud Firestore Config (Mobile Primary + Web Backup/Mirror)
+  FIREBASE_SERVICE_ACCOUNT_JSON: process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '',
+  FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID || '',
+  FIREBASE_CLIENT_EMAIL: process.env.FIREBASE_CLIENT_EMAIL || '',
+  FIREBASE_PRIVATE_KEY: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+  FIREBASE_DATABASE_ID: process.env.FIREBASE_DATABASE_ID || '',
+  DUAL_DB_MIRROR_TIMEOUT_MS: parseInt(process.env.DUAL_DB_MIRROR_TIMEOUT_MS || '3500', 10)
 };
 
 // Validate startup safety without printing secret values
 function validateStartupEnv() {
   const warnings = [];
-  if (!config.MONGODB_URI) {
-    warnings.push('MONGODB_URI is not set. Database operations will fail until configured in .env or Vercel.');
+  const hasMongo = Boolean(config.MONGODB_URI);
+  const hasFirebase = Boolean(
+    config.FIREBASE_SERVICE_ACCOUNT_JSON ||
+      (config.FIREBASE_PROJECT_ID && config.FIREBASE_CLIENT_EMAIL && config.FIREBASE_PRIVATE_KEY)
+  );
+
+  if (!hasMongo && !hasFirebase) {
+    warnings.push(
+      'Neither MONGODB_URI nor Firebase Firestore credentials are set. Database operations will fail until at least one is configured.'
+    );
+  } else if (!hasMongo) {
+    warnings.push('MONGODB_URI is not set. Running in Firebase-only mode (Mongo fallback & mirroring disabled).');
+  } else if (!hasFirebase) {
+    warnings.push(
+      'Firebase Firestore credentials are not set. Running in MongoDB-only mode until Firebase env vars are configured.'
+    );
   }
+
   if (!config.GROQ_API_KEY) {
     warnings.push('GROQ_API_KEY is not set. Real AI analysis will return 503 until an API key is provided.');
   }

@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const AuditEventFirebaseModel = require('./firebase/AuditEventFirebaseModel');
 
 const auditEventSchema = new mongoose.Schema(
   {
@@ -22,4 +24,10 @@ const auditEventSchema = new mongoose.Schema(
 
 auditEventSchema.index({ createdAt: -1 });
 
-module.exports = mongoose.model('AuditEvent', auditEventSchema);
+const MongoAuditEvent = mongoose.model('AuditEvent', auditEventSchema);
+module.exports = createDualModel({
+  mongoModel: MongoAuditEvent,
+  firebaseModel: AuditEventFirebaseModel,
+  objectIdFields: ['actorId'],
+  dateFields: ['createdAt', 'updatedAt']
+});

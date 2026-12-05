@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const JobFirebaseModel = require('./firebase/JobFirebaseModel');
 
 const jobSchema = new mongoose.Schema(
   {
@@ -44,4 +46,10 @@ const jobSchema = new mongoose.Schema(
 jobSchema.index({ provider: 1, sourceJobId: 1 }, { unique: true });
 jobSchema.index({ title: 'text', company: 'text', descriptionText: 'text' });
 
-module.exports = mongoose.model('Job', jobSchema);
+const MongoJob = mongoose.model('Job', jobSchema);
+module.exports = createDualModel({
+  mongoModel: MongoJob,
+  firebaseModel: JobFirebaseModel,
+  objectIdFields: ['importedByUserId'],
+  dateFields: ['createdAt', 'updatedAt']
+});

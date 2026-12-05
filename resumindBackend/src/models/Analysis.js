@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const AnalysisFirebaseModel = require('./firebase/AnalysisFirebaseModel');
 
 const scoreCategorySchema = new mongoose.Schema(
   {
@@ -105,5 +107,10 @@ const analysisSchema = new mongoose.Schema(
 
 analysisSchema.index({ userId: 1, createdAt: -1 });
 
-const Analysis = mongoose.model('Analysis', analysisSchema);
-module.exports = Analysis;
+const MongoAnalysis = mongoose.model('Analysis', analysisSchema);
+module.exports = createDualModel({
+  mongoModel: MongoAnalysis,
+  firebaseModel: AnalysisFirebaseModel,
+  objectIdFields: ['userId', 'resumeId'],
+  dateFields: ['createdAt', 'updatedAt']
+});

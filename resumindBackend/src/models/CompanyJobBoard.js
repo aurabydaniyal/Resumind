@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const CompanyJobBoardFirebaseModel = require('./firebase/CompanyJobBoardFirebaseModel');
 
 const companyJobBoardSchema = new mongoose.Schema(
   {
@@ -30,4 +32,10 @@ const companyJobBoardSchema = new mongoose.Schema(
 
 companyJobBoardSchema.index({ provider: 1, boardIdentifier: 1 }, { unique: true });
 
-module.exports = mongoose.model('CompanyJobBoard', companyJobBoardSchema);
+const MongoCompanyJobBoard = mongoose.model('CompanyJobBoard', companyJobBoardSchema);
+module.exports = createDualModel({
+  mongoModel: MongoCompanyJobBoard,
+  firebaseModel: CompanyJobBoardFirebaseModel,
+  objectIdFields: ['submittedByUserId'],
+  dateFields: ['lastCheckedAt', 'lastSuccessfulSyncAt', 'createdAt', 'updatedAt']
+});

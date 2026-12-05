@@ -40,7 +40,7 @@ ResumindAI/
 ├── resumindFrontend/   # React 18 + Vite + Tailwind CSS + Three.js + GSAP + @react-pdf/renderer + docx
 │   ├── vercel.json     # SPA routing rewrites -> /index.html
 │   └── README.md       # Frontend architecture notes
-├── resumindBackend/    # Express.js + MongoDB Atlas + Mongoose + Zod + Groq API + Nodemailer
+├── resumindBackend/    # Express.js + Dual-DB (MongoDB Atlas & Firebase Firestore) + Zod + Groq API
 │   ├── vercel.json     # Serverless API routing -> /api/index.js
 │   └── README.md       # Backend REST API notes
 └── README.md           # Project overview & deployment guide
@@ -52,7 +52,7 @@ ResumindAI/
 
 ### Prerequisites
 - **Node.js v18+** and **npm v9+**
-- **MongoDB Atlas** connection URI (`MONGODB_URI`)
+- **MongoDB Atlas** (`MONGODB_URI`) and/or **Firebase Cloud Firestore** (`FIREBASE_SERVICE_ACCOUNT_JSON` or individual service account keys) — dual-DB routing uses MongoDB primary for web, Firebase primary for Flutter/mobile, and mirrors writes across both with automatic failover.
 - **Groq API Key** (`GROQ_API_KEY` from [https://console.groq.com/](https://console.groq.com/))
 
 ### 1. Backend Setup
@@ -84,5 +84,10 @@ Open [http://localhost:5173](http://localhost:5173).
 
 Deploy `resumindBackend` and `resumindFrontend` as two Vercel projects from this repository (setting **Root Directory** to `resumindBackend` and `resumindFrontend` respectively):
 - **Required Backend Env Vars**: `MONGODB_URI`, `JWT_SECRET`, `GROQ_API_KEY`, `FRONTEND_ORIGINS`
-- **Optional Backend Env Vars**: `ADMIN_EMAILS`, `CLIENT_URL`, `HIMALAYAS_API_KEY`, `JOBICY_API_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `BILLING_PROVIDER`, `BILLING_SECRET_KEY`, `BILLING_WEBHOOK_SECRET`
+- **Firebase Dual-DB Env Vars**: `FIREBASE_SERVICE_ACCOUNT_JSON` (or `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, optional `FIREBASE_DATABASE_ID`)
+- **Database Sync Commands**:
+  - `npm --prefix resumindBackend run db:status` — Inspect MongoDB Atlas & Firebase Firestore connection and document counts
+  - `npm --prefix resumindBackend run sync:firebase` — Backfill existing MongoDB Atlas collections into Firebase Cloud Firestore
+  - `npm --prefix resumindBackend run sync:both` — Bidirectional latest-wins sync between MongoDB Atlas and Firebase Firestore
+- **Optional Backend Env Vars**: `ADMIN_EMAILS`, `CLIENT_URL`, `HIMALAYAS_API_KEY`, `JOBICY_API_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `BILLING_PROVIDER`, `BILLING_SECRET_KEY`, `BILLING_WEBHOOK_SECRET`, `DUAL_DB_MIRROR_TIMEOUT_MS`
 - **Required Frontend Env Var**: `VITE_API_BASE_URL` (pointing to your deployed backend `/api/v1`)

@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const ResumeVersionFirebaseModel = require('./firebase/ResumeVersionFirebaseModel');
 
 const resumeVersionSchema = new mongoose.Schema(
   {
@@ -58,4 +60,10 @@ const resumeVersionSchema = new mongoose.Schema(
 
 resumeVersionSchema.index({ userId: 1, createdAt: -1 });
 
-module.exports = mongoose.model('ResumeVersion', resumeVersionSchema);
+const MongoResumeVersion = mongoose.model('ResumeVersion', resumeVersionSchema);
+module.exports = createDualModel({
+  mongoModel: MongoResumeVersion,
+  firebaseModel: ResumeVersionFirebaseModel,
+  objectIdFields: ['userId', 'sourceResumeId', 'jobId'],
+  dateFields: ['createdAt', 'updatedAt']
+});

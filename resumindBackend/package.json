@@ -6,7 +6,11 @@
   "scripts": {
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "sync:firebase": "node src/scripts/syncDatabases.js --direction=mongo-to-firebase",
+    "sync:mongo": "node src/scripts/syncDatabases.js --direction=firebase-to-mongo",
+    "sync:both": "node src/scripts/syncDatabases.js --direction=both",
+    "db:status": "node src/scripts/syncDatabases.js --status"
   },
   "keywords": [
     "resumind",
@@ -25,6 +29,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
+    "firebase-admin": "^14.5.1",
     "groq-sdk": "^0.15.0",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",

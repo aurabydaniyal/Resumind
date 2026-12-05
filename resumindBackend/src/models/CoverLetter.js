@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const CoverLetterFirebaseModel = require('./firebase/CoverLetterFirebaseModel');
 
 const coverLetterSchema = new mongoose.Schema(
   {
@@ -118,4 +120,10 @@ const coverLetterSchema = new mongoose.Schema(
 
 coverLetterSchema.index({ userId: 1, updatedAt: -1 });
 
-module.exports = mongoose.model('CoverLetter', coverLetterSchema);
+const MongoCoverLetter = mongoose.model('CoverLetter', coverLetterSchema);
+module.exports = createDualModel({
+  mongoModel: MongoCoverLetter,
+  firebaseModel: CoverLetterFirebaseModel,
+  objectIdFields: ['userId', 'sourceResumeId', 'jobId'],
+  dateFields: ['createdAt', 'updatedAt']
+});

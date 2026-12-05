@@ -4,6 +4,7 @@ const cors = require('cors');
 const { config, validateStartupEnv } = require('./config/env');
 const { connectDB } = require('./config/db');
 const { generalLimiter } = require('./middleware/rateLimiters');
+const { dbRouterMiddleware } = require('./middleware/dbRouter');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
 // Core route modules
@@ -49,9 +50,12 @@ const corsOptions = {
   },
   credentials: true,
   methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Client-Platform']
 };
 app.use(cors(corsOptions));
+
+// Client-aware database routing context (Web -> Mongo primary, Mobile -> Firebase primary)
+app.use(dbRouterMiddleware);
 
 // General rate limiter
 app.use(generalLimiter);

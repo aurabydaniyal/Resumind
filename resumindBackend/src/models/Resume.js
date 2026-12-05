@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const ResumeFirebaseModel = require('./firebase/ResumeFirebaseModel');
 
 const skillCategorySchema = new mongoose.Schema(
   {
@@ -147,5 +149,10 @@ const resumeSchema = new mongoose.Schema(
 
 resumeSchema.index({ userId: 1, updatedAt: -1 });
 
-const Resume = mongoose.model('Resume', resumeSchema);
-module.exports = Resume;
+const MongoResume = mongoose.model('Resume', resumeSchema);
+module.exports = createDualModel({
+  mongoModel: MongoResume,
+  firebaseModel: ResumeFirebaseModel,
+  objectIdFields: ['userId'],
+  dateFields: ['createdAt', 'updatedAt']
+});

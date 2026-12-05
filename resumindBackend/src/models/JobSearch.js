@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const JobSearchFirebaseModel = require('./firebase/JobSearchFirebaseModel');
 
 const jobSearchSchema = new mongoose.Schema(
   {
@@ -16,4 +18,10 @@ const jobSearchSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('JobSearch', jobSearchSchema);
+const MongoJobSearch = mongoose.model('JobSearch', jobSearchSchema);
+module.exports = createDualModel({
+  mongoModel: MongoJobSearch,
+  firebaseModel: JobSearchFirebaseModel,
+  objectIdFields: ['userId'],
+  dateFields: ['createdAt', 'updatedAt']
+});

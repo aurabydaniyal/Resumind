@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { createDualModel } = require('../db/createDualModel');
+const UserFirebaseModel = require('./firebase/UserFirebaseModel');
 
 const WEEKLY_RESUME_LIMIT = 10;
 const WEEKLY_ANALYSIS_LIMIT = 10;
@@ -150,9 +152,10 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Hash password before saving
+// Hash password before saving (skip if already bcrypt-hashed by dual-DB coordinator)
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();
+  if (/^\$2[aby]\$\d{2}\$/.test(String(this.password || ''))) return next();
   try {
     const salt = await bcrypt.genSalt(12);
     this.password = await bcrypt.hash(this.password, salt);
@@ -256,8 +259,18 @@ userSchema.methods.toJSON = function () {
   return user;
 };
 
-const User = mongoose.model('User', userSchema);
-User.WEEKLY_RESUME_LIMIT = WEEKLY_RESUME_LIMIT;
-User.WEEKLY_ANALYSIS_LIMIT = WEEKLY_ANALYSIS_LIMIT;
-User.WEEKLY_COVER_LETTER_LIMIT = WEEKLY_COVER_LETTER_LIMIT;
+const MongoUser = mongoose.model('User', userSchema);
+const User = createDualModel({
+  mongoModel: MongoUser,
+  firebaseModel: UserFirebaseModel,
+  objectIdFields: [],
+  dateFields: ['weeklyUsage.windowStart', 'resetPasswordExpires', 'createdAt', 'updatedAt'],
+  isUserModel: true,
+  statics: {
+    WEEKLY_RESUME_LIMIT,
+    WEEKLY_ANALYSIS_LIMIT,
+    WEEKLY_COVER_LETTER_LIMIT,
+    WEEKLY_JOB_SEARCH_LIMIT
+  }
+});
 module.exports = User;

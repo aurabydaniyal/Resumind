@@ -21,6 +21,10 @@ coverage/
 # Private developer-only internal documentation
 readme-lock.md
 
+# Firebase service account key files (NEVER commit)
+*firebase-adminsdk*.json
+firebase-key*.json
+
 # Vercel project configuration / build output
 .vercel
 */.vercel

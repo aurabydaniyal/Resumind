@@ -9,7 +9,9 @@ const {
   listAdminPlans,
   updatePlan,
   toggleBoard,
-  listAuditEvents
+  listAuditEvents,
+  getDbStatus,
+  syncDatabases
 } = require('../controllers/adminController');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 
@@ -26,5 +28,7 @@ router.get('/plans', listAdminPlans);
 router.patch('/plans/:planId', updatePlan);
 router.patch('/boards/:boardId', toggleBoard);
 router.get('/audit-events', listAuditEvents);
+router.get('/db-status', getDbStatus);
+router.post('/db-sync', syncDatabases);
 
 module.exports = router;

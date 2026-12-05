@@ -10,6 +10,12 @@ const AuditEvent = require('../models/AuditEvent');
 const { ensureDefaultsSeeded, ADAPTERS } = require('../services/jobs/jobOrchestrator');
 const { ensurePlansSeeded } = require('../controllers/saasController');
 const { connectDB } = require('../config/db');
+const {
+  getDualDbDiagnostics,
+  syncMongoToFirebase,
+  syncFirebaseToMongo,
+  syncBothDirections
+} = require('../services/dbSyncService');
 const { z } = require('zod');
 
 async function getOverview(req, res, next) {
@@ -195,6 +201,53 @@ async function listAuditEvents(req, res, next) {
   }
 }
 
+async function getDbStatus(req, res, next) {
+  try {
+    const diagnostics = await getDualDbDiagnostics();
+    res.status(200).json({ success: true, data: diagnostics });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function syncDatabases(req, res, next) {
+  try {
+    const { direction } = z
+      .object({
+        direction: z
+          .enum(['mongo-to-firebase', 'firebase-to-mongo', 'both'])
+          .optional()
+          .default('mongo-to-firebase')
+      })
+      .parse(req.body || {});
+
+    let result;
+    if (direction === 'firebase-to-mongo') {
+      result = await syncFirebaseToMongo();
+    } else if (direction === 'both') {
+      result = await syncBothDirections();
+    } else {
+      result = await syncMongoToFirebase();
+    }
+
+    AuditEvent.create({
+      actorId: req.adminUser._id,
+      action: 'admin.db_sync',
+      target: direction,
+      outcome: 'success',
+      safeMetadata: { direction }
+    }).catch(() => {});
+
+    res.status(200).json({
+      success: true,
+      message: `Database sync (${direction}) completed`,
+      data: result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getOverview,
   listUsers,
@@ -205,5 +258,7 @@ module.exports = {
   listAdminPlans,
   updatePlan,
   toggleBoard,
-  listAuditEvents
+  listAuditEvents,
+  getDbStatus,
+  syncDatabases
 };

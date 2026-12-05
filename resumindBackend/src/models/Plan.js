@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const PlanFirebaseModel = require('./firebase/PlanFirebaseModel');
 
 const planSchema = new mongoose.Schema(
   {
@@ -26,4 +28,10 @@ const planSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('Plan', planSchema);
+const MongoPlan = mongoose.model('Plan', planSchema);
+module.exports = createDualModel({
+  mongoModel: MongoPlan,
+  firebaseModel: PlanFirebaseModel,
+  objectIdFields: [],
+  dateFields: ['createdAt', 'updatedAt']
+});

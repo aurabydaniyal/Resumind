@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { createDualModel } = require('../db/createDualModel');
+const SavedJobFirebaseModel = require('./firebase/SavedJobFirebaseModel');
 
 const savedJobSchema = new mongoose.Schema(
   {
@@ -28,4 +30,10 @@ const savedJobSchema = new mongoose.Schema(
 
 savedJobSchema.index({ userId: 1, jobId: 1 }, { unique: true });
 
-module.exports = mongoose.model('SavedJob', savedJobSchema);
+const MongoSavedJob = mongoose.model('SavedJob', savedJobSchema);
+module.exports = createDualModel({
+  mongoModel: MongoSavedJob,
+  firebaseModel: SavedJobFirebaseModel,
+  objectIdFields: ['userId', 'jobId'],
+  dateFields: ['savedAt', 'createdAt', 'updatedAt']
+});
